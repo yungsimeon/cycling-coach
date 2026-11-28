@@ -2,6 +2,9 @@ import { createClient } from "@/lib/supabase/server";
 import {
   fitnessTimeline,
   localDay,
+  rampRate,
+  rampZone,
+  type RampZoneId,
   type RideTrainingLoad,
 } from "@/lib/metrics/fitness";
 import { redirect } from "next/navigation";
@@ -119,12 +122,12 @@ async function Fitness() {
         <FitnessStat
           title="Form"
           value={formatSigned(today.tsb)}
-          hint="Fitness − fatigue (TSB). Positive = fresh"
+          hint="Going into today: yesterday's fitness − fatigue (TSB)"
           color="bg-form"
         />
       </div>
 
-      <FormToday tsb={today.tsb} />
+      <CoachSummary tsb={today.tsb} ramp={rampRate(fitness)} />
 
       <div className={card}>
         <div className="mb-4 flex items-baseline justify-between gap-4">
@@ -200,6 +203,68 @@ function FitnessStat({
 const SCALE_MIN = -50;
 const SCALE_MAX = 40;
 
+// Plain-language summary of the numbers above: today's form and where fitness is heading.
+function CoachSummary({ tsb, ramp }: { tsb: number; ramp: number | null }) {
+  return (
+    <div className={card}>
+      <p className={label}>Today in a nutshell</p>
+      <div className="mt-3 flex flex-col divide-y divide-line-subtle">
+        <div className="pb-5">
+          <FormToday tsb={tsb} />
+        </div>
+        <div className="pt-5">
+          <FitnessTrend ramp={ramp} />
+        </div>
+      </div>
+      <p className="mt-5 text-xs text-muted">
+        Zones are coaching rules of thumb, not a diagnosis.
+      </p>
+    </div>
+  );
+}
+
+// Arrow next to the trend label, so the direction reads at a glance.
+const TREND_ARROW: Record<RampZoneId, string> = {
+  tooFast: "↑",
+  building: "↗",
+  stable: "→",
+  losing: "↘",
+};
+
+// How much fitness (CTL) changed over the last 7 days, in words.
+function FitnessTrend({ ramp }: { ramp: number | null }) {
+  if (ramp === null) {
+    return (
+      <>
+        <p className="text-xs font-medium text-muted">Fitness trend</p>
+        <p className="mt-1 text-sm text-muted">
+          Not enough data yet: the trend needs at least 8 days of history.
+        </p>
+      </>
+    );
+  }
+  // Same rule as the form: classify the value that's shown, so they always agree.
+  const rounded = Math.round(ramp);
+  const zone = rampZone(rounded);
+  return (
+    <>
+      <p className="text-xs font-medium text-muted">Fitness trend</p>
+      <p className="mt-1 flex items-baseline gap-2">
+        <span className="text-lg font-semibold">
+          <span aria-hidden="true" className="mr-1.5 text-muted">
+            {TREND_ARROW[zone.id]}
+          </span>
+          {zone.label}
+        </span>
+        <span className="text-sm tabular-nums text-muted">
+          {formatSigned(rounded)} in 7 days
+        </span>
+      </p>
+      <p className="mt-1 text-sm text-fg/90">{zone.meaning}</p>
+    </>
+  );
+}
+
 // Today's form zone in words, plus a scale showing where today's TSB sits among the zones.
 function FormToday({ tsb }: { tsb: number }) {
   // Use the rounded value (the one the stat card shows), so number and zone always agree.
@@ -219,9 +284,12 @@ function FormToday({ tsb }: { tsb: number }) {
     100;
 
   return (
-    <div className={card}>
-      <p className={label}>Form today</p>
-      <p className="mt-2 flex items-baseline gap-2">
+    <>
+      <p className="text-xs font-medium text-muted">
+        Form going into today
+        <span className="font-normal"> · before today&apos;s training</span>
+      </p>
+      <p className="mt-1 flex items-baseline gap-2">
         <span className="text-lg font-semibold">{zone.label}</span>
         <span className="text-sm tabular-nums text-muted">
           TSB {formatSigned(rounded)}
@@ -262,11 +330,7 @@ function FormToday({ tsb }: { tsb: number }) {
           ))}
         </div>
       </div>
-
-      <p className="mt-4 text-xs text-muted">
-        Zones are coaching rules of thumb, not a diagnosis.
-      </p>
-    </div>
+    </>
   );
 }
 
@@ -278,7 +342,7 @@ function FitnessSkeleton() {
           <div key={i} className={`${card} h-24 animate-pulse`} />
         ))}
       </div>
-      <div className={`${card} h-44 animate-pulse`} />
+      <div className={`${card} h-72 animate-pulse`} />
       <div className={`${card} h-80 animate-pulse`} />
     </div>
   );
