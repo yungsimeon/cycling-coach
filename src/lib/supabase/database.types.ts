@@ -34,6 +34,44 @@ export type Database = {
   }
   public: {
     Tables: {
+      health_events: {
+        Row: {
+          created_at: string
+          end_date: string | null
+          id: string
+          note: string | null
+          start_date: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          note?: string | null
+          start_date: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          end_date?: string | null
+          id?: string
+          note?: string | null
+          start_date?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           ftp: number | null
