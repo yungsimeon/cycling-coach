@@ -5,6 +5,7 @@ import { card, errorText, label, page, pageTitle } from "@/components/ui/styles"
 import { formatDay } from "@/lib/format/units";
 import { healthEventLabel } from "@/lib/health/event-types";
 import HealthForm from "./health-form";
+import DeleteHealthEventButton from "./delete-button";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -80,15 +81,18 @@ async function HealthEventList() {
                   : `${formatDay(event.start_date, "short")} – ${formatDay(event.end_date)}`}
             </p>
           </div>
-          <span className="shrink-0 text-xs tabular-nums text-muted">
-            {event.end_date === null ? (
-              <span className="rounded-full border border-line-strong px-2 py-0.5 text-fg">
-                Ongoing
-              </span>
-            ) : (
-              formatDuration(event.start_date, event.end_date)
-            )}
-          </span>
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            <span className="text-xs tabular-nums text-muted">
+              {event.end_date === null ? (
+                <span className="rounded-full border border-line-strong px-2 py-0.5 text-fg">
+                  Ongoing
+                </span>
+              ) : (
+                formatDuration(event.start_date, event.end_date)
+              )}
+            </span>
+            <DeleteHealthEventButton id={event.id} />
+          </div>
         </li>
       ))}
     </ul>

@@ -27,3 +27,7 @@ export const createHealthEventSchema = z
       path: ["end_date"],
     },
   );
+
+export const deleteHealthEventSchema = z.object({
+  id: z.uuid(),
+});

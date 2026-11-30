@@ -1,6 +1,9 @@
 "use server";
 
-import { createHealthEventSchema } from "@/lib/health/schema";
+import {
+  createHealthEventSchema,
+  deleteHealthEventSchema,
+} from "@/lib/health/schema";
 import { createClient } from "@/lib/supabase/server";
 import { refresh } from "next/cache";
 import { z } from "zod";
@@ -17,6 +20,11 @@ export type CreateHealthEventResult =
       };
       message?: string;
     }
+  | undefined;
+
+export type DeleteHealthEventResult =
+  | { ok: true }
+  | { ok: false; message: string }
   | undefined;
 
 export async function createHealthEvent(
@@ -53,6 +61,46 @@ export async function createHealthEvent(
   if (insertError) {
     console.error(insertError);
     return { message: "Couldn't save health event", ok: false };
+  }
+  refresh();
+  return { ok: true };
+}
+
+export async function deleteHealthEvent(
+  prevState: DeleteHealthEventResult,
+  formData: FormData,
+): Promise<DeleteHealthEventResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, message: "Please log in again." };
+
+  const result = deleteHealthEventSchema.safeParse({
+    id: formData.get("id"),
+  });
+  if (!result.success)
+    return { ok: false, message: "Couldn't find health event." };
+  const healthId = result.data.id;
+
+  const { data, error } = await supabase
+    .from("health_events")
+    .delete()
+    .eq("id", healthId)
+    .select("id");
+
+  if (error) {
+    console.error(error);
+    return {
+      ok: false,
+      message: "Couldn't delete health event. Please try again.",
+    };
+  }
+  if (data.length === 0) {
+    return {
+      ok: false,
+      message: "Couldn't find health event.",
+    };
   }
   refresh();
   return { ok: true };
