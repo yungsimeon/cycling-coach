@@ -23,7 +23,26 @@ const COLORS = {
   tsb: "var(--color-form)",
 };
 
-export default function FitnessChart({ days }: { days: FitnessDay[] }) {
+// A period from the health log (sick, injured, travel), shaded behind the curves.
+// end === null means it's still ongoing.
+export type ChartPeriod = {
+  start: string;
+  end: string | null;
+  label: string;
+  note: string | null;
+};
+
+const BAND_FILL = "var(--color-fg)";
+const BAND_OPACITY = 0.07;
+const CHAR_WIDTH = 6; // rough width of one band-label character, to avoid overlapping labels
+
+export default function FitnessChart({
+  days,
+  periods = [],
+}: {
+  days: FitnessDay[];
+  periods?: ChartPeriod[];
+}) {
   const wrapper = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
@@ -62,6 +81,17 @@ export default function FitnessChart({ days }: { days: FitnessDay[] }) {
       .map((d, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(d[key]).toFixed(1)}`)
       .join("");
 
+  // Each day owns a slot as wide as the step between two days; a band covers
+  // its days' whole slots, so even a one-day period is visible.
+  const halfSlot = last === 0 ? plotWidth / 2 : plotWidth / last / 2;
+  const bands = visibleBands(periods, days).map((band) => ({
+    ...band,
+    x1: Math.max(x(band.from) - halfSlot, PAD_LEFT),
+    x2: Math.min(x(band.to) + halfSlot, PAD_LEFT + plotWidth),
+  }));
+  // Label each band at its top-left, skipping a label that would run into the previous one.
+  const bandLabels = showBandLabels(bands);
+
   const xTicks = pickTicks(days.length);
   const endLabels = spreadLabels(
     [
@@ -78,12 +108,23 @@ export default function FitnessChart({ days }: { days: FitnessDay[] }) {
   }
 
   const hovered = hover === null ? null : days[hover];
+  const hoveredPeriods =
+    hover === null ? [] : bands.filter((b) => hover >= b.from && hover <= b.to);
 
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
         <LegendItem color={COLORS.ctl} label="Fitness (CTL)" />
         <LegendItem color={COLORS.atl} label="Fatigue (ATL)" />
+        {bands.length > 0 && (
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="h-3 w-4 rounded-[3px] border border-line-strong"
+              style={{ background: BAND_FILL, opacity: 0.25 }}
+            />
+            Health log
+          </span>
+        )}
       </div>
 
       <div ref={wrapper} className="relative w-full" style={{ height: totalHeight }}>
@@ -95,6 +136,30 @@ export default function FitnessChart({ days }: { days: FitnessDay[] }) {
             aria-label="Fitness, fatigue and form over time"
             className="block"
           >
+            {/* Health log bands, behind everything else, through both panels */}
+            {bands.map((band, i) => (
+              <g key={`band-${band.period.start}-${i}`}>
+                <rect
+                  x={band.x1}
+                  y={PAD_Y}
+                  width={Math.max(band.x2 - band.x1, 2)}
+                  height={bottomTop + BOTTOM_HEIGHT - 2 * PAD_Y}
+                  fill={BAND_FILL}
+                  opacity={BAND_OPACITY}
+                  rx={2}
+                />
+                {bandLabels[i] && (
+                  <text
+                    x={band.x1 + 4}
+                    y={PAD_Y + 10}
+                    className="fill-muted text-2xs"
+                  >
+                    {band.period.label}
+                  </text>
+                )}
+              </g>
+            ))}
+
             {/* Top panel grid + y labels */}
             {[0, topMax / 2, topMax].map((v) => (
               <g key={`t${v}`}>
@@ -205,6 +270,12 @@ export default function FitnessChart({ days }: { days: FitnessDay[] }) {
             <TooltipRow color={COLORS.ctl} label="Fitness" value={Math.round(hovered.ctl).toString()} />
             <TooltipRow color={COLORS.atl} label="Fatigue" value={Math.round(hovered.atl).toString()} />
             <TooltipRow color={COLORS.tsb} label="Form" value={formatSigned(hovered.tsb)} />
+            {hoveredPeriods.map((b) => (
+              <p key={b.period.start} className="mt-1.5 border-t border-line-subtle pt-1.5 text-muted">
+                <span className="font-medium text-fg">{b.period.label}</span>
+                {b.period.note && ` · ${b.period.note}`}
+              </p>
+            ))}
           </div>
         )}
       </div>
@@ -273,4 +344,35 @@ function tooltipPosition(crosshairX: number, width: number): React.CSSProperties
   return crosshairX + 12 + tooltipWidth > width
     ? { left: Math.max(crosshairX - 12 - tooltipWidth, 0), width: tooltipWidth }
     : { left: crosshairX + 12, width: tooltipWidth };
+}
+
+// true for each band whose label fits without running into the previous label.
+function showBandLabels(bands: { x1: number; period: ChartPeriod }[]): boolean[] {
+  const result: boolean[] = [];
+  let labelEnd = -Infinity;
+  for (const band of bands) {
+    const show = band.x1 >= labelEnd;
+    if (show) labelEnd = band.x1 + 4 + band.period.label.length * CHAR_WIDTH + 6;
+    result.push(show);
+  }
+  return result;
+}
+
+// Which days of the chart each period covers, as indices into `days`.
+// Periods entirely outside the visible range are dropped; partly visible ones are clipped.
+function visibleBands(periods: ChartPeriod[], days: FitnessDay[]) {
+  if (days.length === 0) return [];
+  const firstDay = days[0].date;
+  const lastDay = days[days.length - 1].date;
+  const bands: { period: ChartPeriod; from: number; to: number }[] = [];
+  for (const period of periods) {
+    const end = period.end ?? lastDay; // ongoing: up to today
+    if (end < firstDay || period.start > lastDay) continue;
+    // Day strings ("YYYY-MM-DD") sort like dates, so findIndex on text works.
+    const from = days.findIndex((d) => d.date >= period.start);
+    const lastInside = days.findLastIndex((d) => d.date <= end);
+    if (from === -1 || lastInside < from) continue;
+    bands.push({ period, from, to: lastInside });
+  }
+  return bands;
 }

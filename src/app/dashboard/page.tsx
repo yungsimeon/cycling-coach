@@ -18,7 +18,8 @@ import {
   page,
   pageTitle,
 } from "@/components/ui/styles";
-import FitnessChart from "@/components/fitness-chart";
+import FitnessChart, { type ChartPeriod } from "@/components/fitness-chart";
+import { healthEventLabel } from "@/lib/health/event-types";
 import { FORM_ZONES, formZone } from "@/lib/metrics/form";
 import { formatDay, formatSigned } from "@/lib/format/units";
 
@@ -68,13 +69,24 @@ async function UserEmail() {
 async function Fitness() {
   await connection();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("rides")
-    .select("started_at, utc_offset_min, tss, hr_tss");
+  // Both queries at once: neither needs the other's result.
+  const [{ data, error }, { data: healthEvents, error: healthError }] =
+    await Promise.all([
+      supabase.from("rides").select("started_at, utc_offset_min, tss, hr_tss"),
+      supabase.from("health_events").select("type, start_date, end_date, note"),
+    ]);
   if (error) {
     console.error(error);
     return <p>Couldn&apos;t load fitness.</p>;
   }
+  // The bands are extra context: if they fail to load, show the chart without them.
+  if (healthError) console.error(healthError);
+  const periods: ChartPeriod[] = (healthEvents ?? []).map((event) => ({
+    start: event.start_date,
+    end: event.end_date,
+    label: healthEventLabel(event.type),
+    note: event.note,
+  }));
   const rides: RideTrainingLoad[] = data.map((ride) => ({
     start: new Date(ride.started_at),
     utcOffsetMin: ride.utc_offset_min,
@@ -138,7 +150,7 @@ async function Fitness() {
               : `Last ${CHART_DAYS} days`}
           </p>
         </div>
-        <FitnessChart days={recent} />
+        <FitnessChart days={recent} periods={periods} />
 
         <details className="mt-4 text-sm">
           <summary className="cursor-pointer text-xs text-muted hover:text-fg">
