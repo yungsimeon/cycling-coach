@@ -1,4 +1,4 @@
-import { MS_PER_MINUTE } from "@/lib/metrics/fitness";
+import { MS_PER_MINUTE } from "../dates";
 
 export function defaultRideName(
   start: Date,

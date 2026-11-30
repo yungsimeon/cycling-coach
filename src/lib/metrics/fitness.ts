@@ -1,3 +1,5 @@
+import { localDay, nextDay } from "../dates";
+
 export type RideTrainingLoad = {
   start: Date;
   utcOffsetMin: number | null;
@@ -60,9 +62,6 @@ const DAYS_FOR_CTL = 42; //CTL represents long-term fitness, calculated as a 42-
 const DAYS_FOR_ATL = 7; // ATL represents short-term fatigue, calculated as a 7-day exponentially weighted average
 
 const RAMP_DAYS = 7; // for change of ctl over the last week
-
-export const MS_PER_MINUTE = 60 * 1000;
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export function sumDailyLoad(activities: RideTrainingLoad[]): DailyLoad[] {
   const load = new Map<string, number>();
@@ -128,11 +127,6 @@ export function fitnessTimeline(
   return calculateFitness(completeDailyLoads);
 }
 
-export function localDay(start: Date, utcOffsetMin: number | null): string {
-  const utcOffsetMs = (utcOffsetMin ?? 0) * MS_PER_MINUTE;
-  return new Date(utcOffsetMs + start.getTime()).toISOString().slice(0, 10);
-}
-
 export function rampRate(fitnessDays: FitnessDay[]): number | null {
   if (fitnessDays.length < RAMP_DAYS + 1) return null;
   return (
@@ -146,10 +140,4 @@ export function rampZone(change: number): RampZone {
     if (change >= zone.minChange) return zone;
   }
   throw new Error(`No ramp zone found for ${change}`);
-}
-
-function nextDay(day: string): string {
-  const dayMs = new Date(day).getTime();
-  const nextDayMs = dayMs + MS_PER_DAY;
-  return new Date(nextDayMs).toISOString().slice(0, 10);
 }

@@ -1,12 +1,17 @@
 import { createClient } from "@/lib/supabase/server";
 import {
   fitnessTimeline,
-  localDay,
   rampRate,
   rampZone,
   type RampZoneId,
   type RideTrainingLoad,
 } from "@/lib/metrics/fitness";
+import { daysBetween, localDay } from "@/lib/dates";
+import {
+  HEALTH_STATUSES,
+  healthStatus,
+  type HealthStatus,
+} from "@/lib/health/status";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -139,7 +144,12 @@ async function Fitness() {
         />
       </div>
 
-      <CoachSummary tsb={today.tsb} ramp={rampRate(fitness)} />
+      <CoachSummary
+        tsb={today.tsb}
+        ramp={rampRate(fitness)}
+        health={healthStatus(healthEvents ?? [], endDay)}
+        today={endDay}
+      />
 
       <div className={card}>
         <div className="mb-4 flex items-baseline justify-between gap-4">
@@ -216,13 +226,33 @@ const SCALE_MIN = -50;
 const SCALE_MAX = 40;
 
 // Plain-language summary of the numbers above: today's form and where fitness is heading.
-function CoachSummary({ tsb, ramp }: { tsb: number; ramp: number | null }) {
+// A health log status (sick, back from illness, travelling) comes first and, while
+// resting, replaces the form advice: "fresh, go race" is wrong advice for someone with flu.
+function CoachSummary({
+  tsb,
+  ramp,
+  health,
+  today,
+}: {
+  tsb: number;
+  ramp: number | null;
+  health: HealthStatus | null;
+  today: string;
+}) {
   return (
     <div className={card}>
       <p className={label}>Today in a nutshell</p>
+      {health && <HealthNotice status={health} today={today} />}
       <div className="mt-3 flex flex-col divide-y divide-line-subtle">
         <div className="pb-5">
-          <FormToday tsb={tsb} />
+          <FormToday
+            tsb={tsb}
+            adviceOverride={
+              health?.id === "resting"
+                ? "Form advice is paused while you're resting."
+                : undefined
+            }
+          />
         </div>
         <div className="pt-5">
           <FitnessTrend ramp={ramp} />
@@ -231,6 +261,43 @@ function CoachSummary({ tsb, ramp }: { tsb: number; ramp: number | null }) {
       <p className="mt-5 text-xs text-muted">
         Zones are coaching rules of thumb, not a diagnosis.
       </p>
+    </div>
+  );
+}
+
+// The health log status at the top of the summary, e.g. "Rest and recover · Sick since 7.10. · Cold".
+function HealthNotice({
+  status,
+  today,
+}: {
+  status: HealthStatus;
+  today: string;
+}) {
+  const { label: title, meaning } = HEALTH_STATUSES[status.id];
+  const { event } = status;
+  const type = healthEventLabel(event.type);
+
+  let when: string;
+  if (status.id === "returning" && event.end_date) {
+    const days = daysBetween(event.end_date, today);
+    when = `${type} until ${formatDay(event.end_date, "short")} · ended ${days === 1 ? "yesterday" : `${days} days ago`}`;
+  } else if (event.end_date) {
+    when = `${type} ${formatDay(event.start_date, "short")} – ${formatDay(event.end_date, "short")}`;
+  } else {
+    when = `${type} since ${formatDay(event.start_date, "short")}`;
+  }
+
+  return (
+    <div className="mt-3 rounded-row border border-line-strong bg-surface-hover p-4">
+      <p className="text-lg font-semibold">{title}</p>
+      <p className="mt-0.5 text-xs text-muted">{when}</p>
+      <p className="mt-2 text-sm text-fg/90">{meaning}</p>
+      <Link
+        href="/health"
+        className="mt-2 inline-block text-xs text-muted underline-offset-4 hover:text-fg hover:underline"
+      >
+        Health log
+      </Link>
     </div>
   );
 }
@@ -278,7 +345,13 @@ function FitnessTrend({ ramp }: { ramp: number | null }) {
 }
 
 // Today's form zone in words, plus a scale showing where today's TSB sits among the zones.
-function FormToday({ tsb }: { tsb: number }) {
+function FormToday({
+  tsb,
+  adviceOverride,
+}: {
+  tsb: number;
+  adviceOverride?: string;
+}) {
   // Use the rounded value (the one the stat card shows), so number and zone always agree.
   const rounded = Math.round(tsb);
   const zone = formZone(rounded);
@@ -307,7 +380,11 @@ function FormToday({ tsb }: { tsb: number }) {
           TSB {formatSigned(rounded)}
         </span>
       </p>
-      <p className="mt-1 text-sm text-fg/90">{zone.meaning}</p>
+      {adviceOverride ? (
+        <p className="mt-1 text-sm text-muted">{adviceOverride}</p>
+      ) : (
+        <p className="mt-1 text-sm text-fg/90">{zone.meaning}</p>
+      )}
 
       {/* The words above carry the meaning; the scale is a visual aid only. */}
       <div className="mt-5" aria-hidden="true">
