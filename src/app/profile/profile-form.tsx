@@ -15,15 +15,21 @@ type ProfileFormProps = {
   ftp: number | null;
   maxHr: number | null;
   lthr: number | null;
+  runLthr: number | null;
 };
 
-export default function ProfileForm({ ftp, maxHr, lthr }: ProfileFormProps) {
+export default function ProfileForm({
+  ftp,
+  maxHr,
+  lthr,
+  runLthr,
+}: ProfileFormProps) {
   const [state, formAction, pending] = useActionState(updateProfile, undefined);
 
   return (
     <div className={card}>
       <form action={formAction} className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5 sm:row-span-3 sm:grid sm:grid-rows-subgrid sm:gap-y-1.5">
             <label htmlFor="ftp" className={`${label} self-end`}>
               FTP (W)
@@ -74,7 +80,7 @@ export default function ProfileForm({ ftp, maxHr, lthr }: ProfileFormProps) {
           </div>
           <div className="flex flex-col gap-1.5 sm:row-span-3 sm:grid sm:grid-rows-subgrid sm:gap-y-1.5">
             <label htmlFor="lthr" className={`${label} self-end`}>
-              Threshold Heart Rate (bpm)
+              Threshold HR · Bike (bpm)
             </label>
             <input
               type="number"
@@ -93,6 +99,35 @@ export default function ProfileForm({ ftp, maxHr, lthr }: ProfileFormProps) {
             {state?.fieldErrors?.lthr && (
               <div>
                 {state?.fieldErrors?.lthr?.map((msg) => (
+                  <p key={msg} className={errorText}>
+                    {msg}
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="flex flex-col gap-1.5 sm:row-span-3 sm:grid sm:grid-rows-subgrid sm:gap-y-1.5">
+            <label htmlFor="run_lthr" className={`${label} self-end`}>
+              Threshold HR · Run (bpm)
+            </label>
+            <input
+              type="number"
+              name="run_lthr"
+              id="run_lthr"
+              placeholder="175"
+              min={120}
+              max={210}
+              defaultValue={runLthr ?? ""}
+              aria-describedby="run_lthr-hint"
+              className={input}
+            />
+            <p id="run_lthr-hint" className="text-xs text-muted">
+              Optional. Usually a few beats higher than on the bike. If empty,
+              we estimate it from your max heart rate.
+            </p>
+            {state?.fieldErrors?.run_lthr && (
+              <div>
+                {state?.fieldErrors?.run_lthr?.map((msg) => (
                   <p key={msg} className={errorText}>
                     {msg}
                   </p>

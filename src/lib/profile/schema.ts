@@ -15,4 +15,9 @@ export const profileSchema = z.object({
     if (val === "" || val == null) return null;
     return Number(val);
   }, z.number("Please enter a number").int("whole numbers only").min(120, "Threshold heart rate must be at least 120").max(210, "Threshold heart rate can be 210 at most").nullable()),
+
+  run_lthr: z.preprocess((val) => {
+    if (val === "" || val == null) return null;
+    return Number(val);
+  }, z.number("Please enter a number").int("whole numbers only").min(120, "Threshold heart rate must be at least 120").max(210, "Threshold heart rate can be 210 at most").nullable()),
 });

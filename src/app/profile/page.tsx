@@ -30,7 +30,7 @@ async function ProfileDetails() {
     );
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat
           label="FTP"
           value={data.ftp !== null ? `${data.ftp} W` : "Not set"}
@@ -40,11 +40,20 @@ async function ProfileDetails() {
           value={data.max_hr !== null ? `${data.max_hr} bpm` : "Not set"}
         />
         <Stat
-          label="Threshold Heart Rate"
+          label="Threshold HR · Bike"
           value={data.lthr !== null ? `${data.lthr} bpm` : "Not set"}
         />
+        <Stat
+          label="Threshold HR · Run"
+          value={data.run_lthr !== null ? `${data.run_lthr} bpm` : "Not set"}
+        />
       </div>
-      <ProfileForm ftp={data.ftp} maxHr={data.max_hr} lthr={data.lthr} />
+      <ProfileForm
+        ftp={data.ftp}
+        maxHr={data.max_hr}
+        lthr={data.lthr}
+        runLthr={data.run_lthr}
+      />
     </div>
   );
 }

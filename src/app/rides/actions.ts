@@ -4,6 +4,7 @@ import { parseFit } from "@/lib/fit/parse";
 import type { Ride } from "@/lib/fit/types";
 import { thresholdHr } from "@/lib/metrics/heart-rate";
 import { calculateRideMetrics } from "@/lib/metrics/ride-metrics";
+import { isRun, withoutPower } from "@/lib/metrics/sport";
 import { rideRoute } from "@/lib/rides/route";
 import { updateRideSchema } from "@/lib/rides/schema";
 import { createClient } from "@/lib/supabase/server";
@@ -39,7 +40,7 @@ export async function uploadRide(
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("ftp, lthr, max_hr")
+    .select("ftp, lthr, max_hr, run_lthr")
     .eq("id", user.id)
     .single();
   if (profileError) {
@@ -49,8 +50,7 @@ export async function uploadRide(
   const ftp = profile.ftp;
   const lthr = profile.lthr;
   const maxHr = profile.max_hr;
-
-  const threshold = thresholdHr(lthr, maxHr);
+  const runLthr = profile.run_lthr;
 
   const file = formData.get("file");
   if (!(file instanceof File))
@@ -65,7 +65,18 @@ export async function uploadRide(
     return { ok: false, error: "This doesn't look like a valid FIT file." };
   }
 
-  const rideMetrics = calculateRideMetrics(ride, ftp, threshold?.bpm ?? null);
+  const run = isRun(ride.sport);
+  const metricsRide = run ? withoutPower(ride) : ride;
+  const metricsFtp = run ? null : ftp;
+  const threshold = run
+    ? thresholdHr(runLthr, maxHr)
+    : thresholdHr(lthr, maxHr);
+
+  const rideMetrics = calculateRideMetrics(
+    metricsRide,
+    metricsFtp,
+    threshold?.bpm ?? null,
+  );
 
   const path = `${user.id}/${crypto.randomUUID()}.fit`;
   const { error: uploadError } = await supabase.storage
@@ -86,7 +97,7 @@ export async function uploadRide(
     elevation_gain_m: ride.elevationGainM,
     avg_power: roundOrNull(rideMetrics.avgPower),
     normalized_power: roundOrNull(rideMetrics.normalizedPower),
-    ftp: ftp,
+    ftp: metricsFtp,
     lthr: threshold?.bpm ?? null,
     lthr_estimated: threshold?.estimated ?? null,
     avg_hr: rideMetrics.avgHr,

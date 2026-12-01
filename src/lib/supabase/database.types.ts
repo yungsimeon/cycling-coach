@@ -78,18 +78,21 @@ export type Database = {
           id: string
           lthr: number | null
           max_hr: number | null
+          run_lthr: number | null
         }
         Insert: {
           ftp?: number | null
           id: string
           lthr?: number | null
           max_hr?: number | null
+          run_lthr?: number | null
         }
         Update: {
           ftp?: number | null
           id?: string
           lthr?: number | null
           max_hr?: number | null
+          run_lthr?: number | null
         }
         Relationships: []
       }

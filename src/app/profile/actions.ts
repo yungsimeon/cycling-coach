@@ -7,7 +7,12 @@ import z from "zod";
 
 export type ProfileFormState =
   | {
-      fieldErrors?: { ftp?: string[]; max_hr?: string[]; lthr?: string[] };
+      fieldErrors?: {
+        ftp?: string[];
+        max_hr?: string[];
+        lthr?: string[];
+        run_lthr?: string[];
+      };
       message?: string;
       success?: boolean;
     }
@@ -21,6 +26,7 @@ export async function updateProfile(
     ftp: formData.get("ftp"),
     max_hr: formData.get("max_hr"),
     lthr: formData.get("lthr"),
+    run_lthr: formData.get("run_lthr"),
   });
 
   if (!result.success) {
