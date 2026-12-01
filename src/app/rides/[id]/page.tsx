@@ -20,7 +20,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { card, errorText, label, page } from "@/components/ui/styles";
 import RideHeader from "./ride-header";
-import { defaultRideName } from "@/lib/rides/default-name";
+import { defaultActivityName } from "@/lib/rides/default-name";
 import type { LatLng } from "@/lib/rides/route";
 import RideMap from "./ride-map";
 
@@ -71,7 +71,8 @@ async function RideDetails({ params }: { params: Promise<{ id: string }> }) {
         id={ride.id}
         name={ride.name}
         description={ride.description}
-        fallbackTitle={defaultRideName(
+        fallbackTitle={defaultActivityName(
+          ride.sport,
           new Date(ride.started_at),
           ride.utc_offset_min,
         )}

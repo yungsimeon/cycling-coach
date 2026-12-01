@@ -7,7 +7,7 @@ import {
   formatTss,
 } from "@/lib/format/units";
 import { averageSpeedKmh } from "@/lib/metrics/speed";
-import { defaultRideName } from "@/lib/rides/default-name";
+import { defaultActivityName } from "@/lib/rides/default-name";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -45,7 +45,7 @@ async function RideList() {
   const { data: rides, error } = await supabase
     .from("rides")
     .select(
-      "id, name, started_at, utc_offset_min, distance_m, moving_time_s, elevation_gain_m, tss",
+      "id, name, started_at, utc_offset_min, distance_m, moving_time_s, elevation_gain_m, tss, hr_tss, sport",
     )
     .order("started_at", { ascending: false });
   if (error) {
@@ -76,6 +76,7 @@ async function RideList() {
       </p>
       <ul>
         {rides.map((ride) => {
+          const load = rideLoad(ride.tss, ride.hr_tss);
           return (
             <li
               key={ride.id}
@@ -88,7 +89,8 @@ async function RideList() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">
                     {ride.name ??
-                      defaultRideName(
+                      defaultActivityName(
+                        ride.sport,
                         new Date(ride.started_at),
                         ride.utc_offset_min,
                       )}
@@ -118,25 +120,27 @@ async function RideList() {
                   </p>
                 </div>
                 <div className="w-24 shrink-0">
-                  {ride.tss !== null ? (
+                  {load !== null ? (
                     <>
                       <p className="text-right text-sm font-bold tabular-nums">
-                        {formatTss(ride.tss)}{" "}
+                        {formatTss(load.value)}{" "}
                         <span className="text-2xs font-medium text-muted">
-                          TSS
+                          {load.label}
                         </span>
                       </p>
                       <div className="mt-1.5 h-1 rounded-full bg-line">
                         <div
-                          className="h-1 rounded-full bg-accent"
+                          className={`h-1 rounded-full ${load.fromHr ? "bg-accent/50" : "bg-accent"}`}
                           style={{
-                            width: `${Math.min(100, (ride.tss / TSS_BAR_MAX) * 100)}%`,
+                            width: `${Math.min(100, (load.value / TSS_BAR_MAX) * 100)}%`,
                           }}
                         />
                       </div>
                     </>
                   ) : (
-                    <p className="text-right text-xs text-muted">no power</p>
+                    <p className="text-right text-xs text-muted">
+                      no load data
+                    </p>
                   )}
                 </div>
               </Link>
@@ -146,4 +150,15 @@ async function RideList() {
       </ul>
     </div>
   );
+}
+
+// The number that counts for fatigue, same rule as the fitness chart: power TSS
+// when there is power, else heart-rate TSS. The hrTSS bar is paler so the two read as different sources.
+function rideLoad(
+  tss: number | null,
+  hrTss: number | null,
+): { value: number; label: string; fromHr: boolean } | null {
+  if (tss !== null) return { value: tss, label: "TSS", fromHr: false };
+  if (hrTss !== null) return { value: hrTss, label: "hrTSS", fromHr: true };
+  return null;
 }
