@@ -13,11 +13,12 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { buttonPrimary, card, page, pageTitle } from "@/components/ui/styles";
+import { SportFilter, sportFilter } from "@/lib/metrics/sport";
 
 // TSS at which the little bar is full. Purely visual: ~300 is a very hard day.
 const TSS_BAR_MAX = 300;
 
-export default function RidePage() {
+export default function RidePage({ searchParams }: PageProps<"/rides">) {
   return (
     <main className={page}>
       <div className="mb-6 flex items-center justify-between">
@@ -33,21 +34,30 @@ export default function RidePage() {
           </div>
         }
       >
-        <RideList />
+        <RideList searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function RideList() {
+async function RideList({
+  searchParams,
+}: {
+  searchParams: PageProps<"/rides">["searchParams"];
+}) {
   await connection();
+  const { sport } = await searchParams;
+  const filter = sportFilter(sport);
   const supabase = await createClient();
-  const { data: rides, error } = await supabase
+  let query = supabase
     .from("rides")
     .select(
       "id, name, started_at, utc_offset_min, distance_m, moving_time_s, elevation_gain_m, tss, hr_tss, sport",
     )
     .order("started_at", { ascending: false });
+  if (filter) query = query.eq("sport", filter);
+  const { data: rides, error } = await query;
+
   if (error) {
     console.error(error);
     return (
@@ -56,10 +66,12 @@ async function RideList() {
       </div>
     );
   }
-  if (rides.length === 0)
+  // No activities at all: invite the first upload. (With a filter, an empty list
+  // just means "none of this sport", handled inside the card below.)
+  if (rides.length === 0 && filter === null)
     return (
       <div className="rounded-card border border-line bg-surface p-10 text-center">
-        <p className="text-base font-semibold">No rides yet.</p>
+        <p className="text-base font-semibold">No activities yet.</p>
         <p className="mt-1 text-sm text-muted">
           Upload a .FIT file from your bike computer to get started.
         </p>
@@ -71,9 +83,17 @@ async function RideList() {
 
   return (
     <div className={card}>
-      <p className="mb-2 px-3 text-2xs font-medium uppercase tracking-wider text-muted">
-        Recent activities
-      </p>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-3">
+        <p className="text-2xs font-medium uppercase tracking-wider text-muted">
+          Recent activities
+        </p>
+        <SportFilterLinks active={filter} />
+      </div>
+      {rides.length === 0 && (
+        <p className="px-3 py-8 text-center text-sm text-muted">
+          No {filter === "running" ? "runs" : "rides"} yet.
+        </p>
+      )}
       <ul>
         {rides.map((ride) => {
           const load = rideLoad(ride.tss, ride.hr_tss);
@@ -150,6 +170,39 @@ async function RideList() {
         })}
       </ul>
     </div>
+  );
+}
+
+const SPORT_FILTERS: { label: string; value: SportFilter | null }[] = [
+  { label: "All", value: null },
+  { label: "Rides", value: "cycling" },
+  { label: "Runs", value: "running" },
+];
+
+// All · Rides · Runs. Plain links: the URL holds the filter, the server reads it.
+function SportFilterLinks({ active }: { active: SportFilter | null }) {
+  return (
+    <nav aria-label="Filter by sport" className="flex gap-1">
+      {SPORT_FILTERS.map((option) => {
+        const isActive = option.value === active;
+        return (
+          <Link
+            key={option.label}
+            href={
+              option.value === null ? "/rides" : `/rides?sport=${option.value}`
+            }
+            aria-current={isActive ? "page" : undefined}
+            className={
+              isActive
+                ? "rounded-full bg-surface-hover px-3 py-1 text-sm font-medium text-fg"
+                : "rounded-full px-3 py-1 text-sm text-muted hover:text-fg"
+            }
+          >
+            {option.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
