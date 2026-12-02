@@ -123,8 +123,8 @@ export async function uploadRide(
       console.error("Couldn't remove orphaned file", path, removeError);
     }
     if (insertError.code === UNIQUE_VIOLATION)
-      return { ok: false, error: "This ride already exists." };
-    return { ok: false, error: "Couldn't save your ride. Please try again." };
+      return { ok: false, error: "This activity already exists." };
+    return { ok: false, error: "Couldn't save your activity. Please try again." };
   }
   revalidatePath("/rides");
   return {
@@ -144,7 +144,7 @@ export async function updateRide(
   });
   if (!result.success) {
     const fieldErrors = z.flattenError(result.error).fieldErrors;
-    if (fieldErrors.id) return { message: "Ride not found", ok: false };
+    if (fieldErrors.id) return { message: "Activity not found", ok: false };
     return { fieldErrors: fieldErrors, ok: false };
   }
   const { id, name, description } = result.data;
@@ -162,13 +162,13 @@ export async function updateRide(
   if (error) {
     console.error(error);
     return {
-      message: "Couldn't update ride. Please try again.",
+      message: "Couldn't update activity. Please try again.",
       ok: false,
     };
   }
   if (data?.length === 0)
     return {
-      message: "Ride not found",
+      message: "Activity not found",
       ok: false,
     };
   refresh();

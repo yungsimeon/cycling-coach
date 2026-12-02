@@ -6,10 +6,10 @@ export default function UploadRidePage() {
   return (
     <main className={page}>
       <Link href="/rides" className="text-sm text-muted hover:text-fg">
-        ← Rides
+        ← Activities
       </Link>
       <h1 className={`${pageTitle} mt-2 mb-6`}>
-        Upload rides
+        Upload activities
       </h1>
       <UploadRideForm />
     </main>

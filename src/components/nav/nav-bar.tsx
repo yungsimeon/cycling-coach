@@ -49,7 +49,7 @@ async function NavContent() {
       <Logo href="/dashboard" />
       <nav className="flex items-center gap-0.5 sm:gap-1">
         <NavLink href="/dashboard">Dashboard</NavLink>
-        <NavLink href="/rides">Rides</NavLink>
+        <NavLink href="/rides">Activities</NavLink>
         <NavLink href="/health">Health</NavLink>
         <NavLink href="/profile">Profile</NavLink>
         <span className="mx-1 h-4 w-px bg-line sm:mx-2" aria-hidden="true" />

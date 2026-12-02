@@ -3,7 +3,7 @@ import {
   formatDistance,
   formatDuration,
   formatElevation,
-  formatSpeed,
+  formatActivitySpeed,
   formatTss,
 } from "@/lib/format/units";
 import { averageSpeedKmh } from "@/lib/metrics/speed";
@@ -21,15 +21,15 @@ export default function RidePage() {
   return (
     <main className={page}>
       <div className="mb-6 flex items-center justify-between">
-        <h1 className={pageTitle}>Rides</h1>
+        <h1 className={pageTitle}>Activities</h1>
         <Link href="/rides/upload" className={buttonPrimary}>
-          Upload ride
+          Upload activity
         </Link>
       </div>
       <Suspense
         fallback={
           <div className="rounded-card border border-line bg-surface p-5 text-sm text-muted">
-            Loading rides...
+            Loading activities...
           </div>
         }
       >
@@ -52,7 +52,7 @@ async function RideList() {
     console.error(error);
     return (
       <div className="rounded-card border border-line bg-surface p-5 text-sm text-danger">
-        Couldn&apos;t load rides.
+        Couldn&apos;t load activities.
       </div>
     );
   }
@@ -64,7 +64,7 @@ async function RideList() {
           Upload a .FIT file from your bike computer to get started.
         </p>
         <Link href="/rides/upload" className={`${buttonPrimary} mt-5`}>
-          Upload a ride
+          Upload an activity
         </Link>
       </div>
     );
@@ -72,7 +72,7 @@ async function RideList() {
   return (
     <div className={card}>
       <p className="mb-2 px-3 text-2xs font-medium uppercase tracking-wider text-muted">
-        Recent rides
+        Recent activities
       </p>
       <ul>
         {rides.map((ride) => {
@@ -109,8 +109,9 @@ async function RideList() {
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="whitespace-nowrap">
-                      {formatSpeed(
+                      {formatActivitySpeed(
                         averageSpeedKmh(ride.distance_m, ride.moving_time_s),
+                        ride.sport,
                       )}
                     </span>
                     <span aria-hidden="true">·</span>

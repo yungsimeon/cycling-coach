@@ -3,7 +3,7 @@ import {
   formatDistance,
   formatDuration,
   formatElevation,
-  formatSpeed,
+  formatActivitySpeed,
   formatTss,
 } from "@/lib/format/units";
 import { averageSpeedKmh, mpsToKmh } from "@/lib/metrics/speed";
@@ -21,6 +21,7 @@ import { Suspense } from "react";
 import { card, errorText, label, page } from "@/components/ui/styles";
 import RideHeader from "./ride-header";
 import { defaultActivityName } from "@/lib/rides/default-name";
+import { isRun } from "@/lib/metrics/sport";
 import type { LatLng } from "@/lib/rides/route";
 import RideMap from "./ride-map";
 
@@ -28,12 +29,12 @@ export default function RideDetailPage({ params }: PageProps<"/rides/[id]">) {
   return (
     <main className={page}>
       <Link href="/rides" className="text-sm text-muted hover:text-fg">
-        ← Rides
+        ← Activities
       </Link>
       <Suspense
         fallback={
           <div className={`${card} mt-6 text-sm text-muted`}>
-            Loading ride...
+            Loading activity...
           </div>
         }
       >
@@ -56,7 +57,7 @@ async function RideDetails({ params }: { params: Promise<{ id: string }> }) {
     console.error(error);
     return (
       <div className={`${card} mt-6 ${errorText}`}>
-        Couldn&apos;t load ride.
+        Couldn&apos;t load activity.
       </div>
     );
   }
@@ -64,6 +65,7 @@ async function RideDetails({ params }: { params: Promise<{ id: string }> }) {
   const powerZones = ride.time_in_zones as ZoneTime[] | null;
   const hrZones = ride.time_in_hr_zones as ZoneTime[] | null;
   const route = ride.route as LatLng[] | null;
+  const run = isRun(ride.sport);
 
   return (
     <div className="mt-2 flex flex-col gap-6">
@@ -86,15 +88,19 @@ async function RideDetails({ params }: { params: Promise<{ id: string }> }) {
         <Stat label="Moving time" value={formatDuration(ride.moving_time_s)} />
         <Stat label="Elapsed time" value={formatDuration(ride.total_time_s)} />
         <Stat
-          label="Avg speed"
-          value={formatSpeed(
+          label={run ? "Avg pace" : "Avg speed"}
+          value={formatActivitySpeed(
             averageSpeedKmh(ride.distance_m, ride.moving_time_s),
+            ride.sport,
           )}
         />
         {ride.peak_speed_mps !== null && (
           <Stat
-            label="Max speed"
-            value={formatSpeed(mpsToKmh(ride.peak_speed_mps))}
+            label={run ? "Best pace" : "Max speed"}
+            value={formatActivitySpeed(
+              mpsToKmh(ride.peak_speed_mps),
+              ride.sport,
+            )}
           />
         )}
         <Stat

@@ -67,7 +67,7 @@ export default function UploadRideForm() {
           updateItem(
             index,
             result.ok
-              ? { status: "done", message: `Ride from ${formatDate(result.startedAt)}` }
+              ? { status: "done", message: `Activity from ${formatDate(result.startedAt)}` }
               : { status: "error", message: result.error },
           );
         } catch (error) {
@@ -142,7 +142,7 @@ export default function UploadRideForm() {
               Upload more
             </button>
             <Link href="/rides" className={buttonPrimary}>
-              View rides
+              View activities
             </Link>
           </div>
         ) : (

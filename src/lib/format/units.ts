@@ -1,3 +1,5 @@
+import { isRun } from "../metrics/sport";
+
 const LOCALE = "de-DE";
 const TIME_ZONE = "Europe/Berlin";
 
@@ -25,6 +27,18 @@ export function formatSpeed(kmh: number | null): string {
   })} km/h`;
 }
 
+export function formatPace(kmh: number | null): string {
+  if (kmh === null || kmh <= 0) return "–";
+  const totalSeconds = Math.round(3600 / kmh);
+  const min = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${min}:${String(seconds).padStart(2, "0")} min/km`;
+}
+
+export function formatActivitySpeed(kmh: number | null, sport: string): string {
+  return isRun(sport) ? formatPace(kmh) : formatSpeed(kmh);
+}
+
 export function formatElevation(meters: number | null): string {
   if (meters === null) return "–";
   return meters.toLocaleString(LOCALE) + " m";
@@ -46,7 +60,10 @@ export function formatSigned(value: number): string {
 
 // For local day strings ("YYYY-MM-DD"). They parse as UTC midnight, so format in UTC
 // to keep the same day. short: "4.10.", long: "4.10.2026"
-export function formatDay(day: string, style: "short" | "long" = "long"): string {
+export function formatDay(
+  day: string,
+  style: "short" | "long" = "long",
+): string {
   return new Date(day).toLocaleDateString(LOCALE, {
     day: "numeric",
     month: "numeric",

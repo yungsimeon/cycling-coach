@@ -125,7 +125,7 @@ export default function RideMap({ route }: { route: LatLng[] }) {
         ref={containerRef}
         className="ride-map h-72 overflow-hidden rounded-card border border-line bg-canvas sm:h-96"
         role="region"
-        aria-label="Map of the ride route"
+        aria-label="Map of the route"
       />
     </section>
   );

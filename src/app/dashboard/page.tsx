@@ -50,8 +50,8 @@ export default function Dashboard() {
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3">
         <Link href="/rides" className={`${card} hover:bg-surface-hover`}>
-          <p className="text-sm font-semibold">Rides</p>
-          <p className="mt-0.5 text-xs text-muted">Your uploaded rides</p>
+          <p className="text-sm font-semibold">Activities</p>
+          <p className="mt-0.5 text-xs text-muted">Your uploaded rides and runs</p>
         </Link>
         <Link href="/profile" className={`${card} hover:bg-surface-hover`}>
           <p className="text-sm font-semibold">Profile</p>
@@ -107,11 +107,11 @@ async function Fitness() {
         <div>
           <p className="text-sm font-semibold">No fitness data yet</p>
           <p className="mt-1 text-sm text-muted">
-            Upload your first ride to see your fitness, fatigue and form.
+            Upload your first activity to see your fitness, fatigue and form.
           </p>
         </div>
         <Link href="/rides/upload" className={buttonPrimary}>
-          Upload a ride
+          Upload an activity
         </Link>
       </div>
     );
