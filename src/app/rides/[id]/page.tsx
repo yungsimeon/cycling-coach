@@ -5,6 +5,8 @@ import {
   formatElevation,
   formatActivitySpeed,
   formatTss,
+  formatPaceSeconds,
+  formatSpeed,
 } from "@/lib/format/units";
 import { averageSpeedKmh, mpsToKmh } from "@/lib/metrics/speed";
 import {
@@ -94,15 +96,20 @@ async function RideDetails({ params }: { params: Promise<{ id: string }> }) {
             ride.sport,
           )}
         />
-        {ride.peak_speed_mps !== null && (
-          <Stat
-            label={run ? "Best pace" : "Max speed"}
-            value={formatActivitySpeed(
-              mpsToKmh(ride.peak_speed_mps),
-              ride.sport,
+
+        {run
+          ? ride.fastest_km_s !== null && (
+              <Stat
+                label="Fastest km"
+                value={formatPaceSeconds(ride.fastest_km_s)}
+              />
+            )
+          : ride.peak_speed_mps !== null && (
+              <Stat
+                label="Max speed"
+                value={formatSpeed(mpsToKmh(ride.peak_speed_mps))}
+              />
             )}
-          />
-        )}
         <Stat
           label="Elevation"
           value={formatElevation(ride.elevation_gain_m)}

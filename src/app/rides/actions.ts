@@ -104,6 +104,7 @@ export async function uploadRide(
     peak_hr: rideMetrics.peakHr,
     peak_power: rideMetrics.peakPower,
     peak_speed_mps: rideMetrics.peakSpeedMps,
+    fastest_km_s: roundOrNull(rideMetrics.fastestKmS),
     avg_cadence: rideMetrics.avgCadence,
     intensity_factor: rideMetrics.intensityFactor,
     tss: rideMetrics.tss,
@@ -124,7 +125,10 @@ export async function uploadRide(
     }
     if (insertError.code === UNIQUE_VIOLATION)
       return { ok: false, error: "This activity already exists." };
-    return { ok: false, error: "Couldn't save your activity. Please try again." };
+    return {
+      ok: false,
+      error: "Couldn't save your activity. Please try again.",
+    };
   }
   revalidatePath("/rides");
   return {

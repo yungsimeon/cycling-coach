@@ -105,6 +105,7 @@ export type Database = {
           description: string | null
           distance_m: number | null
           elevation_gain_m: number | null
+          fastest_km_s: number | null
           fit_file_path: string
           ftp: number | null
           hr_tss: number | null
@@ -136,6 +137,7 @@ export type Database = {
           description?: string | null
           distance_m?: number | null
           elevation_gain_m?: number | null
+          fastest_km_s?: number | null
           fit_file_path: string
           ftp?: number | null
           hr_tss?: number | null
@@ -167,6 +169,7 @@ export type Database = {
           description?: string | null
           distance_m?: number | null
           elevation_gain_m?: number | null
+          fastest_km_s?: number | null
           fit_file_path?: string
           ftp?: number | null
           hr_tss?: number | null

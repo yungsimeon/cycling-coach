@@ -14,11 +14,13 @@ import {
   heartRateTss,
   heartRateValues,
 } from "./heart-rate.ts";
-import { getPeakSpeedMps } from "./speed.ts";
+import { getPeakSpeedMps, fastestDistanceS } from "./speed.ts";
 import { averageCadence } from "./cadence.ts";
 
 const MIN_VALID_AVG_HR = 50; // matching our DB constraints on rides.avg_hr
 const MAX_VALID_AVG_HR = 210;
+
+const FASTEST_KM_M = 1000;
 
 export type RideMetrics = {
   avgPower: number | null;
@@ -27,6 +29,7 @@ export type RideMetrics = {
   peakHr: number | null;
   peakPower: number | null;
   peakSpeedMps: number | null;
+  fastestKmS: number | null;
   avgCadence: number | null;
   tss: number | null;
   hrTss: number | null;
@@ -49,6 +52,7 @@ export function calculateRideMetrics(
   const peakHr = getPeakHr(ride.samples);
   const peakPower = getPeakPower(ride.samples);
   const peakSpeedMps = getPeakSpeedMps(ride.samples);
+  const fastestKmS = fastestDistanceS(ride.samples, FASTEST_KM_M);
   const avgCadence = averageCadence(ride.samples);
 
   const hrTrustworthy =
@@ -84,6 +88,7 @@ export function calculateRideMetrics(
     avgHr: hrTrustworthy ? avgHr : null,
     peakHr: hrTrustworthy ? peakHr : null, // if avgHr isn't trustworthy device might be broken, hence we shouldn't trust its peak value either
     peakSpeedMps,
+    fastestKmS,
     avgCadence,
     tss,
     hrTss: hrTrustworthy ? hrTss : null,

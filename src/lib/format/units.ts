@@ -29,7 +29,12 @@ export function formatSpeed(kmh: number | null): string {
 
 export function formatPace(kmh: number | null): string {
   if (kmh === null || kmh <= 0) return "–";
-  const totalSeconds = Math.round(3600 / kmh);
+  return formatPaceSeconds(3600 / kmh);
+}
+
+export function formatPaceSeconds(secondsPerKm: number | null): string {
+  if (secondsPerKm === null || secondsPerKm <= 0) return "–";
+  const totalSeconds = Math.round(secondsPerKm);
   const min = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${min}:${String(seconds).padStart(2, "0")} min/km`;
