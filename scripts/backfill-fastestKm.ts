@@ -16,8 +16,7 @@ const supabase = createClient<Database>(supabaseUrl, supabaseKey);
 const { data: rides, error } = await supabase
   .from("rides")
   .select("id, fit_file_path")
-  .is("fastest_km_s", null)
-  .neq("sport", "cycling");
+  .is("fastest_km_s", null);
 
 if (error) {
   console.error(error);
