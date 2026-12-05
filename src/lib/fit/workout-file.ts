@@ -1,5 +1,5 @@
-import type { Workout } from "../workouts/types";
-import { targetWatts } from "../workouts/power";
+import type { Workout } from "../workouts/types.ts";
+import { targetWatts } from "../workouts/power.ts";
 import {
   Encoder,
   Profile,

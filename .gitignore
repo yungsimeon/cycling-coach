@@ -26,6 +26,7 @@
 
 # files
 fixtures/*
+exports/*
 
 # debug
 npm-debug.log*
@@ -48,3 +49,6 @@ next-env.d.ts
 
 # example env file is safe to commit
 !.env.example
+
+# installers
+*.dmg
