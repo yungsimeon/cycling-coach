@@ -11,7 +11,7 @@ function step(
 }
 
 describe("workoutDurationS", () => {
-  it("return the total amount of a steps in seconds", () => {
+  it("returns the total duration of all steps in seconds", () => {
     const steps: WorkoutStep[] = [
       step("warmup", 600, 60),
       step("interval", 240, 110),
@@ -20,7 +20,7 @@ describe("workoutDurationS", () => {
     expect(workoutDurationS({ name: "bingo", steps })).toBe(840);
   });
 
-  it("return 0 when workoutsteps is empty", () => {
+  it("returns 0 when the workout has no steps", () => {
     const steps: WorkoutStep[] = [];
     expect(workoutDurationS({ name: "test", steps })).toBe(0);
   });

@@ -11,7 +11,7 @@ function step(
 }
 
 describe("workoutTss", () => {
-  it("return summed training stress of all workout steps", () => {
+  it("adds up the training stress of all steps", () => {
     const steps = [
       step("warmup", 600, 60),
       step("interval", 240, 110),
@@ -21,17 +21,17 @@ describe("workoutTss", () => {
     expect(workoutTss({ name: "Bingo", steps })).toBeCloseTo(22.67, 1);
   });
 
-  it("return 0 if workout steps are empty", () => {
+  it("returns 0 when the workout has no steps", () => {
     const steps: WorkoutStep[] = [];
     expect(workoutTss({ name: "Test", steps })).toBe(0);
   });
 
-  it("return 100 for 1h at 100%", () => {
+  it("returns 100 for one hour at FTP", () => {
     const steps = [step("interval", 3600, 100)];
     expect(workoutTss({ name: "Bingo", steps })).toBe(100);
   });
 
-  it("return 25 for 1h at 50%", () => {
+  it("returns 25 for one hour at 50 % of FTP", () => {
     const steps = [step("interval", 3600, 50)];
     expect(workoutTss({ name: "Bingo", steps })).toBe(25);
   });

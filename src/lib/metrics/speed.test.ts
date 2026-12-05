@@ -40,7 +40,7 @@ describe("fastestDistanceS", () => {
     expect(fastestDistanceS(samples, 1000)).toBe(58);
   });
 
-  it("returns null for activities shorter than specified distance", () => {
+  it("returns null when the activity is shorter than the target distance", () => {
     const samples = [
       sample(0, 0),
       sample(10, 250),
@@ -52,12 +52,12 @@ describe("fastestDistanceS", () => {
     expect(fastestDistanceS(samples, 3000)).toBe(null);
   });
 
-  it("returns null if samples array (activity) is empty", () => {
+  it("returns null when there are no samples", () => {
     const samples: RideSample[] = [];
     expect(fastestDistanceS(samples, 1000)).toBe(null);
   });
 
-  it("filters our samples with distancM: null", () => {
+  it("ignores samples without a distance", () => {
     const samples = [
       sample(0, 0),
       sample(10, 250),
