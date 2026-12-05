@@ -17,11 +17,13 @@ describe("workoutDurationS", () => {
       step("interval", 240, 110),
     ];
 
-    expect(workoutDurationS({ name: "bingo", steps })).toBe(840);
+    expect(workoutDurationS({ name: "bingo", steps, focus: "vo2max" })).toBe(
+      840,
+    );
   });
 
   it("returns 0 when the workout has no steps", () => {
     const steps: WorkoutStep[] = [];
-    expect(workoutDurationS({ name: "test", steps })).toBe(0);
+    expect(workoutDurationS({ name: "test", steps, focus: "vo2max" })).toBe(0);
   });
 });

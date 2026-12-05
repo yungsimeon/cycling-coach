@@ -18,21 +18,23 @@ describe("workoutTss", () => {
       step("recovery", 120, 40),
       step("interval", 240, 110),
     ];
-    expect(workoutTss({ name: "Bingo", steps })).toBeCloseTo(22.67, 1);
+    expect(
+      workoutTss({ name: "Bingo", steps, focus: "threshold" }),
+    ).toBeCloseTo(22.67, 1);
   });
 
   it("returns 0 when the workout has no steps", () => {
     const steps: WorkoutStep[] = [];
-    expect(workoutTss({ name: "Test", steps })).toBe(0);
+    expect(workoutTss({ name: "Test", steps, focus: "threshold" })).toBe(0);
   });
 
   it("returns 100 for one hour at FTP", () => {
     const steps = [step("interval", 3600, 100)];
-    expect(workoutTss({ name: "Bingo", steps })).toBe(100);
+    expect(workoutTss({ name: "Bingo", steps, focus: "threshold" })).toBe(100);
   });
 
   it("returns 25 for one hour at 50 % of FTP", () => {
     const steps = [step("interval", 3600, 50)];
-    expect(workoutTss({ name: "Bingo", steps })).toBe(25);
+    expect(workoutTss({ name: "Bingo", steps, focus: "threshold" })).toBe(25);
   });
 });

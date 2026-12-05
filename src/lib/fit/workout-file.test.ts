@@ -5,6 +5,7 @@ import type { Workout } from "../workouts/types";
 
 const workout: Workout = {
   name: "4x4 VO2max",
+  focus: "vo2max",
   steps: [
     { kind: "warmup", durationS: 600, pctFtp: 60 },
     { kind: "interval", durationS: 240, pctFtp: 110 },
