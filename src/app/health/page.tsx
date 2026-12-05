@@ -6,6 +6,8 @@ import { formatDay } from "@/lib/format/units";
 import { healthEventLabel } from "@/lib/health/event-types";
 import HealthForm from "./health-form";
 import DeleteHealthEventButton from "./delete-button";
+import EndEventForm from "./end-event-form";
+import { localDay } from "@/lib/dates";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -59,6 +61,9 @@ async function HealthEventList() {
     );
   }
 
+  // Same "today" as the dashboard and the end action use.
+  const today = localDay(new Date(), null);
+
   return (
     <ul className={`${card} py-2`}>
       {events.map((event) => (
@@ -91,6 +96,9 @@ async function HealthEventList() {
                 formatDuration(event.start_date, event.end_date)
               )}
             </span>
+            {event.end_date === null && (
+              <EndEventForm id={event.id} today={today} />
+            )}
             <DeleteHealthEventButton id={event.id} />
           </div>
         </li>

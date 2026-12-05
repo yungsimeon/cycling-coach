@@ -31,3 +31,8 @@ export const createHealthEventSchema = z
 export const deleteHealthEventSchema = z.object({
   id: z.uuid(),
 });
+
+export const endHealthEventSchema = z.object({
+  id: z.uuid(),
+  end_date: z.iso.date({ error: "Please choose the day you recovered." }),
+});

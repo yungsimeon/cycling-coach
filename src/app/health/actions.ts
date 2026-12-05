@@ -3,10 +3,14 @@
 import {
   createHealthEventSchema,
   deleteHealthEventSchema,
+  endHealthEventSchema,
 } from "@/lib/health/schema";
+import { localDay } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { refresh } from "next/cache";
 import { z } from "zod";
+
+const CHECK_VIOLATION = "23514";
 
 export type CreateHealthEventResult =
   | { ok: true }
@@ -25,6 +29,11 @@ export type CreateHealthEventResult =
 export type DeleteHealthEventResult =
   | { ok: true }
   | { ok: false; message: string }
+  | undefined;
+
+export type EndHealthEventResult =
+  | { ok: true }
+  | { ok: false; fieldErrors?: { end_date?: string[] }; message?: string }
   | undefined;
 
 export async function createHealthEvent(
@@ -100,6 +109,67 @@ export async function deleteHealthEvent(
     return {
       ok: false,
       message: "Couldn't find health event.",
+    };
+  }
+  refresh();
+  return { ok: true };
+}
+
+export async function endHealthEvent(
+  prevState: EndHealthEventResult,
+  formData: FormData,
+): Promise<EndHealthEventResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, message: "Please log in again." };
+
+  const result = endHealthEventSchema.safeParse({
+    id: formData.get("id"),
+    end_date: formData.get("end_date"),
+  });
+
+  if (!result.success) {
+    const fieldErrors = z.flattenError(result.error).fieldErrors;
+    return { fieldErrors: fieldErrors, ok: false };
+  }
+
+  const { id, end_date } = result.data;
+  const today = localDay(new Date(), null);
+  if (end_date > today)
+    return {
+      ok: false,
+      fieldErrors: { end_date: ["End date can't be in the future."] },
+    };
+
+  const { data, error: updateError } = await supabase
+    .from("health_events")
+    .update({
+      end_date,
+    })
+    .eq("id", id)
+    .select("id");
+
+  if (updateError) {
+    if (updateError.code === CHECK_VIOLATION)
+      return {
+        ok: false,
+        fieldErrors: {
+          end_date: ["End date can't be before the start date."],
+        },
+      };
+    console.error(updateError);
+
+    return {
+      ok: false,
+      message: "Couldn't update health event. Please try again.",
+    };
+  }
+  if (data.length === 0) {
+    return {
+      ok: false,
+      message: "Couldn't find health event",
     };
   }
   refresh();
