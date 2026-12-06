@@ -1,6 +1,6 @@
 export type Workout = {
   name: string;
-  steps: WorkoutStep[];
+  steps: WorkoutItem[];
   focus: WorkoutFocus;
 };
 
@@ -17,7 +17,16 @@ export type WorkoutFocus =
 export type WorkoutStepKind = "warmup" | "interval" | "recovery" | "cooldown";
 
 export type WorkoutStep = {
+  type: "step";
   kind: WorkoutStepKind;
   durationS: number;
   pctFtp: number; // 105 = 105 % of FTP
 };
+
+export type WorkoutRepeat = {
+  type: "repeat";
+  repetitions: number;
+  steps: WorkoutStep[];
+};
+
+export type WorkoutItem = WorkoutStep | WorkoutRepeat;

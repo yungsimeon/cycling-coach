@@ -1,13 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { workoutTss } from "./tss";
-import type { WorkoutStep, WorkoutStepKind } from "./types";
+import type { WorkoutStep, WorkoutStepKind, WorkoutItem } from "./types";
 
 function step(
   kind: WorkoutStepKind,
   durationS: number,
   pctFtp: number,
 ): WorkoutStep {
-  return { kind, durationS, pctFtp };
+  return { type: "step", kind, durationS, pctFtp };
 }
 
 describe("workoutTss", () => {
@@ -36,5 +36,20 @@ describe("workoutTss", () => {
   it("returns 25 for one hour at 50 % of FTP", () => {
     const steps = [step("interval", 3600, 50)];
     expect(workoutTss({ name: "Bingo", steps, focus: "threshold" })).toBe(25);
+  });
+
+  it("counts the steps inside a repeat block once per repetition", () => {
+    const steps: WorkoutItem[] = [
+      step("warmup", 600, 60),
+      {
+        type: "repeat",
+        repetitions: 4,
+        steps: [step("interval", 240, 115), step("recovery", 180, 55)],
+      },
+      step("cooldown", 300, 50),
+    ];
+    expect(
+      workoutTss({ name: "Bingo", steps, focus: "threshold" }),
+    ).toBeCloseTo(49.4, 1);
   });
 });

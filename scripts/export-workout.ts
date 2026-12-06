@@ -3,21 +3,22 @@ import type { Workout } from "../src/lib/workouts/types.ts";
 import { writeFileSync } from "fs";
 
 const ftp = 340;
-const path = "exports/4x4-vo2max.fit";
+const path = "exports/5x4-vo2max.fit";
 
 const workout: Workout = {
-  name: "4x4 VO2max",
+  name: "5x4 with repeat",
   focus: "vo2max",
   steps: [
-    { kind: "warmup", durationS: 600, pctFtp: 60 },
-    { kind: "interval", durationS: 240, pctFtp: 110 },
-    { kind: "recovery", durationS: 180, pctFtp: 50 },
-    { kind: "interval", durationS: 240, pctFtp: 110 },
-    { kind: "recovery", durationS: 180, pctFtp: 50 },
-    { kind: "interval", durationS: 240, pctFtp: 110 },
-    { kind: "recovery", durationS: 180, pctFtp: 50 },
-    { kind: "interval", durationS: 240, pctFtp: 110 },
-    { kind: "cooldown", durationS: 300, pctFtp: 60 },
+    { type: "step", kind: "warmup", durationS: 600, pctFtp: 60 },
+    {
+      type: "repeat",
+      repetitions: 5,
+      steps: [
+        { type: "step", kind: "interval", durationS: 240, pctFtp: 115 },
+        { type: "step", kind: "recovery", durationS: 180, pctFtp: 55 },
+      ],
+    },
+    { type: "step", kind: "cooldown", durationS: 300, pctFtp: 50 },
   ],
 };
 

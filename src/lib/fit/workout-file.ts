@@ -1,4 +1,4 @@
-import type { Workout } from "../workouts/types.ts";
+import type { Workout, WorkoutItem, WorkoutStep } from "../workouts/types.ts";
 import { targetWatts } from "../workouts/power.ts";
 import {
   Encoder,
@@ -9,6 +9,33 @@ import {
 } from "@garmin/fitsdk";
 
 const FIT_WATTS_OFFSET = 1000;
+
+function totalSteps(workout: Workout): number {
+  return workout.steps.reduce((total, curr) => total + itemSteps(curr), 0);
+}
+
+function itemSteps(item: WorkoutItem): number {
+  if (item.type === "step") return 1;
+  return item.steps.length + 1;
+}
+
+function stepMessage(
+  step: WorkoutStep,
+  messageIndex: number,
+  ftp: number,
+): WorkoutStepMesg {
+  return {
+    messageIndex: messageIndex,
+    intensity: step.kind,
+    durationType: "time",
+    durationValue: step.durationS * 1000,
+    targetType: "power",
+    customTargetValueLow:
+      Math.max(1, targetWatts(ftp, step.pctFtp - 5)) + FIT_WATTS_OFFSET,
+
+    customTargetValueHigh: targetWatts(ftp, step.pctFtp + 5) + FIT_WATTS_OFFSET,
+  };
+}
 
 export function workoutFitFile(workout: Workout, ftp: number): Uint8Array {
   const encoder = new Encoder();
@@ -24,27 +51,35 @@ export function workoutFitFile(workout: Workout, ftp: number): Uint8Array {
   const workoutMsg: WorkoutMesg = {
     sport: "cycling",
     wktName: workout.name,
-    numValidSteps: workout.steps.length,
+    numValidSteps: totalSteps(workout),
   };
 
   encoder.onMesg(Profile.MesgNum.FILE_ID, fileId);
   encoder.onMesg(Profile.MesgNum.WORKOUT, workoutMsg);
 
-  for (let i = 0; i < workout.steps.length; i++) {
-    const step = workout.steps[i];
-    const workoutStepMsg: WorkoutStepMesg = {
-      messageIndex: i,
-      intensity: step.kind,
-      durationType: "time",
-      durationValue: step.durationS * 1000,
-      targetType: "power",
-      customTargetValueLow:
-        Math.max(1, targetWatts(ftp, step.pctFtp - 5)) + FIT_WATTS_OFFSET,
+  let messageIndex = 0;
 
-      customTargetValueHigh:
-        targetWatts(ftp, step.pctFtp + 5) + FIT_WATTS_OFFSET,
-    };
-    encoder.onMesg(Profile.MesgNum.WORKOUT_STEP, workoutStepMsg);
+  for (const item of workout.steps) {
+    if (item.type === "step") {
+      const workoutStepMsg = stepMessage(item, messageIndex, ftp);
+      encoder.onMesg(Profile.MesgNum.WORKOUT_STEP, workoutStepMsg);
+      messageIndex++;
+    } else {
+      const jumpTarget = messageIndex;
+      for (const step of item.steps) {
+        const workoutStepMsg = stepMessage(step, messageIndex, ftp);
+        encoder.onMesg(Profile.MesgNum.WORKOUT_STEP, workoutStepMsg);
+        messageIndex++;
+      }
+      const repeatMsg: WorkoutStepMesg = {
+        messageIndex: messageIndex,
+        durationType: "repeatUntilStepsCmplt",
+        durationValue: jumpTarget,
+        targetValue: item.repetitions,
+      };
+      encoder.onMesg(Profile.MesgNum.WORKOUT_STEP, repeatMsg);
+      messageIndex++;
+    }
   }
 
   return encoder.close();
