@@ -14,7 +14,14 @@ export type WorkoutFocus =
   | "anaerobic"
   | "sprint";
 
-export type WorkoutStepKind = "warmup" | "interval" | "recovery" | "cooldown";
+export const WORKOUT_STEP_KINDS = [
+  "warmup",
+  "interval",
+  "recovery",
+  "cooldown",
+] as const;
+
+export type WorkoutStepKind = (typeof WORKOUT_STEP_KINDS)[number];
 
 export type WorkoutStep = {
   type: "step";
