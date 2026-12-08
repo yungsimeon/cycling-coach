@@ -19,6 +19,17 @@ export function formatDuration(seconds: number): string {
   return `${hours}:${minutes.toString().padStart(2, "0")} h`;
 }
 
+// Short durations for workout steps: "30 s", "4 min", "2:30 min". Steps of an
+// hour or more use the same "1:10 h" style as formatDuration.
+export function formatStepDuration(seconds: number): string {
+  if (seconds >= 3600) return formatDuration(seconds);
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  if (rest === 0) return `${minutes} min`;
+  return `${minutes}:${rest.toString().padStart(2, "0")} min`;
+}
+
 export function formatSpeed(kmh: number | null): string {
   if (kmh === null) return "–";
   return `${kmh.toLocaleString(LOCALE, {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatPaceSeconds } from "./units";
+import { formatPaceSeconds, formatStepDuration } from "./units";
 
 describe("formatPaceSeconds", () => {
   it("formats whole minutes and seconds", () => {
@@ -20,5 +20,20 @@ describe("formatPaceSeconds", () => {
   });
   it("rounds before splitting, so it never shows :60", () => {
     expect(formatPaceSeconds(59.6)).toBe("1:00 min/km");
+  });
+});
+
+describe("formatStepDuration", () => {
+  it("shows seconds below one minute", () => {
+    expect(formatStepDuration(30)).toBe("30 s");
+  });
+  it("shows whole minutes without seconds", () => {
+    expect(formatStepDuration(240)).toBe("4 min");
+  });
+  it("shows minutes and padded seconds", () => {
+    expect(formatStepDuration(285)).toBe("4:45 min");
+  });
+  it("switches to hours from one hour on", () => {
+    expect(formatStepDuration(6000)).toBe("1:40 h");
   });
 });

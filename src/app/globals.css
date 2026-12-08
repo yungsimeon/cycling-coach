@@ -27,6 +27,17 @@
   --color-danger: #ff6b6b; /* error messages */
   --color-heart: #ff8f6b; /* heart rate data (zone bars), warmer than danger */
 
+  /* Power zones Z1–Z7, in the usual cycling order: grey, blue, green, yellow,
+     orange, red, purple. Used in workout profiles; bar height carries the same
+     information, so color is never the only cue. */
+  --color-zone-1: #8a8f98;
+  --color-zone-2: #4f9cf0;
+  --color-zone-3: #4fc98a;
+  --color-zone-4: #f2c94c;
+  --color-zone-5: #f2994a;
+  --color-zone-6: #eb5757;
+  --color-zone-7: #b56cf0;
+
   /* Fitness chart series (validated for colorblind separation + contrast on surface) */
   --color-fitness: #6fa901; /* CTL */
   --color-fatigue: #7071dd; /* ATL */
