@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { workoutFitFile } from "./workout-file";
+import { fitFileName, workoutFitFile } from "./workout-file";
 import { Stream, Decoder } from "@garmin/fitsdk";
 import type { Workout } from "../workouts/types";
 
@@ -107,5 +107,33 @@ describe("workoutFitFile with a repeat block", () => {
     expect(repeatStep?.durationType).toBe("repeatUntilStepsCmplt");
     expect(repeatStep?.durationValue).toBe(3);
     expect(repeatStep?.targetValue).toBe(4);
+  });
+});
+
+describe("fitFileName", () => {
+  // Only the name matters here, so every case reuses `workout` with a new name.
+  function fileNameFor(name: string): string {
+    return fitFileName({ ...workout, name });
+  }
+
+  it("lowercases the name and adds .fit", () => {
+    expect(fileNameFor("Threshold 2x20")).toBe("threshold-2x20.fit");
+  });
+
+  it("replaces special characters with a single dash", () => {
+    expect(fileNameFor("30/15 intervals")).toBe("30-15-intervals.fit");
+  });
+
+  it("replaces letters outside a-z with a dash", () => {
+    expect(fileNameFor("Rønnestad 30/15")).toBe("r-nnestad-30-15.fit");
+  });
+
+  it("removes dashes at the start and end", () => {
+    expect(fileNameFor("!Sprint!")).toBe("sprint.fit");
+    expect(fileNameFor("  VO2max  ")).toBe("vo2max.fit");
+  });
+
+  it("falls back to workout.fit when nothing is left of the name", () => {
+    expect(fileNameFor("!!!")).toBe("workout.fit");
   });
 });

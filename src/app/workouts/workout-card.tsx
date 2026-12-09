@@ -7,7 +7,7 @@ import {
 } from "@/lib/format/units";
 import { POWER_ZONES, zoneFor } from "@/lib/metrics/zones";
 import { targetWatts } from "@/lib/workouts/power";
-import { label } from "@/components/ui/styles";
+import { buttonSecondary, label } from "@/components/ui/styles";
 import type {
   StoredWorkout,
   WorkoutItem,
@@ -135,6 +135,18 @@ export default function WorkoutCard({
             </ol>
           </section>
         ))}
+        {/* A plain <a>, not next/link: the route answers with a file, not a
+            page, so there is nothing for client-side navigation to show.
+            Hidden without an FTP, because the route can't compute watts then. */}
+        {ftp !== null && (
+          <a
+            href={`/workouts/${workout.id}/fit`}
+            download
+            className={`${buttonSecondary} mt-2 self-start`}
+          >
+            Download .FIT
+          </a>
+        )}
       </div>
     </details>
   );

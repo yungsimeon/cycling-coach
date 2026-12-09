@@ -84,3 +84,12 @@ export function workoutFitFile(workout: Workout, ftp: number): Uint8Array {
 
   return encoder.close();
 }
+
+export function fitFileName(workout: Workout): string {
+  const name = workout.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  if (name.length === 0) return "workout.fit";
+  return name + ".fit";
+}
