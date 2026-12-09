@@ -72,6 +72,58 @@ export type Database = {
           },
         ]
       }
+      planned_workouts: {
+        Row: {
+          created_at: string
+          day: string
+          id: string
+          ride_id: string | null
+          source: string
+          user_id: string
+          workout_id: string
+        }
+        Insert: {
+          created_at?: string
+          day: string
+          id?: string
+          ride_id?: string | null
+          source: string
+          user_id: string
+          workout_id: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          id?: string
+          ride_id?: string | null
+          source?: string
+          user_id?: string
+          workout_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "planned_workouts_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "rides"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planned_workouts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planned_workouts_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           ftp: number | null
