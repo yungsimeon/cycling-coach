@@ -7,24 +7,67 @@ import {
 } from "@/lib/format/units";
 import { POWER_ZONES, zoneFor } from "@/lib/metrics/zones";
 import { targetWatts } from "@/lib/workouts/power";
+import { label } from "@/components/ui/styles";
 import type {
   StoredWorkout,
   WorkoutItem,
   WorkoutStep,
-  WorkoutStepKind,
 } from "@/lib/workouts/types";
 
-const KIND_LABELS: Record<WorkoutStepKind, string> = {
-  warmup: "Warm-up",
-  interval: "Interval",
-  recovery: "Recovery",
-  cooldown: "Cool-down",
-};
+// Warm-up, cool-down and recovery keep their role; work steps are named by
+// their power zone ("Endurance", "Threshold"), so a steady 65 % block doesn't
+// read as "Interval".
+function stepName(step: WorkoutStep): string {
+  if (step.kind === "warmup") return "Warm-up";
+  if (step.kind === "cooldown") return "Cool-down";
+  if (step.kind === "recovery") return "Easy";
+  return zoneName(step);
+}
+
+// Watts when the user has an FTP, otherwise % of FTP.
+function intensity(step: WorkoutStep, ftp: number | null): string {
+  return ftp === null
+    ? `${step.pctFtp} %`
+    : `${targetWatts(ftp, step.pctFtp)} W`;
+}
+
+// "0:15", "3:12": when an entry starts, counted from the start of the workout.
+function clock(seconds: number): string {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return `${hours}:${minutes.toString().padStart(2, "0")}`;
+}
+
+type TimedItem = { item: WorkoutItem; startS: number };
+
+// Splits a workout into the three containers. A leading warm-up step and a
+// trailing cool-down step get their own; everything else is the main set.
+function phases(workout: StoredWorkout) {
+  const items = workout.steps;
+  const timed: TimedItem[] = items.map((item, i) => ({
+    item,
+    // Start = duration of everything before it, using the same function as
+    // the workout total.
+    startS: workoutDurationS({ ...workout, steps: items.slice(0, i) }),
+  }));
+  const first = items[0];
+  const last = items[items.length - 1];
+  const warmup = first?.type === "step" && first.kind === "warmup" ? 1 : 0;
+  const cooldown =
+    items.length > 1 && last?.type === "step" && last.kind === "cooldown"
+      ? 1
+      : 0;
+  return [
+    { title: "Warm-up", items: timed.slice(0, warmup) },
+    { title: "Main set", items: timed.slice(warmup, timed.length - cooldown) },
+    { title: "Cool-down", items: timed.slice(timed.length - cooldown) },
+  ].filter((phase) => phase.items.length > 0);
+}
 
 // One workout in the list. The summary row (name, profile, duration, TSS) is
 // always visible; the steps open on click. <details> needs no JavaScript, so
 // this stays a server component. ftp is null when the user hasn't set one;
-// then only % of FTP is shown.
+// then % of FTP is shown instead of watts.
 export default function WorkoutCard({
   workout,
   ftp,
@@ -52,61 +95,87 @@ export default function WorkoutCard({
         </div>
         <WorkoutProfile items={workout.steps} ftp={ftp} />
       </summary>
-      <ol className="flex flex-col gap-1 px-5 pb-4 pt-1">
-        {workout.steps.map((item, i) => (
-          <li key={i}>
-            {item.type === "step" ? (
-              <StepRow step={item} ftp={ftp} />
-            ) : (
-              // A repeat block: the inner steps once, framed, with the count.
-              <div className="rounded-row border border-line-strong px-3 py-2">
-                <p className="mb-1 text-xs font-semibold tabular-nums text-accent">
-                  {item.repetitions} ×
-                </p>
-                <ol className="flex flex-col gap-1">
-                  {item.steps.map((step, j) => (
-                    <li key={j}>
-                      <StepRow step={step} ftp={ftp} />
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            )}
-          </li>
+      <div className="flex flex-col gap-2 px-5 pb-5 pt-1">
+        {phases(workout).map((phase) => (
+          <section
+            key={phase.title}
+            className="rounded-row border border-line-subtle bg-canvas/40 px-3 py-2.5"
+          >
+            <h3 className={`${label} mb-1`}>{phase.title}</h3>
+            {/* A line between entries, but not between the steps inside a
+                block, so a block still reads as one unit. */}
+            <ol className="divide-y divide-line-subtle">
+              {phase.items.map(({ item, startS }, i) => (
+                <li key={i} className="py-0.5">
+                  {item.type === "step" ? (
+                    <StepRow step={item} ftp={ftp} time={clock(startS)} />
+                  ) : (
+                    // A repeat block: the count on its own line at the block's
+                    // start time, the steps (written once) indented below it.
+                    <>
+                      <div className="grid grid-cols-[2.5rem_1fr] gap-3 py-1 text-sm">
+                        <span className="text-xs tabular-nums text-muted">
+                          {clock(startS)}
+                        </span>
+                        <span className="font-semibold tabular-nums">
+                          {item.repetitions} ×
+                        </span>
+                      </div>
+                      <ol>
+                        {item.steps.map((step, j) => (
+                          <li key={j}>
+                            <StepRow step={step} ftp={ftp} indent />
+                          </li>
+                        ))}
+                      </ol>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
         ))}
-      </ol>
+      </div>
     </details>
   );
 }
 
-function StepRow({ step, ftp }: { step: WorkoutStep; ftp: number | null }) {
+function StepRow({
+  step,
+  ftp,
+  time = "",
+  indent = false,
+}: {
+  step: WorkoutStep;
+  ftp: number | null;
+  time?: string;
+  indent?: boolean;
+}) {
   return (
-    <div className="flex items-baseline justify-between gap-4 text-sm">
-      <span className={step.kind === "interval" ? "text-fg" : "text-muted"}>
-        {KIND_LABELS[step.kind]}
+    <div className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 py-1 text-sm">
+      <span className="text-xs tabular-nums text-muted">{time}</span>
+      <span className={`flex items-center gap-2 ${indent ? "pl-5" : ""}`}>
+        <span
+          aria-hidden="true"
+          className={`size-2 shrink-0 rounded-full ${ZONE_BG[zoneOf(step) - 1]}`}
+        />
+        {stepName(step)}
       </span>
-      <span className="tabular-nums text-muted">
-        {formatStepDuration(step.durationS)} · {step.pctFtp} %
-        {ftp !== null && (
-          <>
-            {" "}
-            · <span className="text-fg">{targetWatts(ftp, step.pctFtp)} W</span>
-          </>
-        )}
+      <span className="tabular-nums">
+        <span className="text-muted">{formatStepDuration(step.durationS)}</span>{" "}
+        · {intensity(step, ftp)}
       </span>
     </div>
   );
 }
 
-// "Interval · 4 min · 115 % · 391 W" for the profile tooltips.
+// "VO2max · 2 min · 391 W" for the profile tooltips.
 function stepSummary(step: WorkoutStep, ftp: number | null): string {
-  const parts = [
-    KIND_LABELS[step.kind],
+  return [
+    stepName(step),
     formatStepDuration(step.durationS),
-    `${step.pctFtp} %`,
-  ];
-  if (ftp !== null) parts.push(`${targetWatts(ftp, step.pctFtp)} W`);
-  return parts.join(" · ");
+    intensity(step, ftp),
+  ].join(" · ");
 }
 
 // An intensity profile, like the ones in JOIN or MyWhoosh: one bar per step as
@@ -133,6 +202,10 @@ export const ZONE_BG = [
 // (the same trick as in workoutTss).
 function zoneOf(step: WorkoutStep): number {
   return zoneFor(step.pctFtp, 100, POWER_ZONES).zone;
+}
+
+function zoneName(step: WorkoutStep): string {
+  return zoneFor(step.pctFtp, 100, POWER_ZONES).name;
 }
 
 function WorkoutProfile({
