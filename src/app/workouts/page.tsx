@@ -10,6 +10,7 @@ import {
   type WorkoutFocus,
 } from "@/lib/workouts/types";
 import WorkoutCard, { ZONE_BG } from "./workout-card";
+import { FOCUS_LABELS } from "./focus-labels";
 import { workoutDurationS } from "@/lib/workouts/duration";
 import { formatDuration } from "@/lib/format/units";
 import { POWER_ZONES } from "@/lib/metrics/zones";
@@ -25,17 +26,6 @@ const FOCUS_DESCRIPTIONS: Record<WorkoutFocus, string> = {
   vo2max: "Hard intervals of a few minutes, and race-like mixes.",
   anaerobic: "Short, very hard efforts above VO2max.",
   sprint: "Maximal sprints with full recovery.",
-};
-
-const FOCUS_LABELS: Record<WorkoutFocus, string> = {
-  recovery: "Recovery",
-  endurance: "Endurance",
-  tempo: "Tempo",
-  sweet_spot: "Sweet spot",
-  threshold: "Threshold",
-  vo2max: "VO2max",
-  anaerobic: "Anaerobic",
-  sprint: "Sprint",
 };
 
 // Server component, same shape as the health page: the heading renders right

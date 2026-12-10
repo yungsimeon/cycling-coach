@@ -18,6 +18,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import {
   buttonPrimary,
+  buttonSecondary,
   card,
   label,
   page,
@@ -26,7 +27,17 @@ import {
 import FitnessChart, { type ChartPeriod } from "@/components/fitness-chart";
 import { healthEventLabel } from "@/lib/health/event-types";
 import { FORM_ZONES, formZone } from "@/lib/metrics/form";
-import { formatDay, formatSigned } from "@/lib/format/units";
+import { toWorkout } from "@/lib/workouts/from-row";
+import { workoutDurationS } from "@/lib/workouts/duration";
+import { workoutTss } from "@/lib/workouts/tss";
+import {
+  formatDay,
+  formatDuration,
+  formatSigned,
+  formatTss,
+} from "@/lib/format/units";
+import { WorkoutProfile } from "@/app/workouts/workout-card";
+import { FOCUS_LABELS } from "@/app/workouts/focus-labels";
 
 const CHART_DAYS = 90;
 
@@ -34,6 +45,12 @@ export default function Dashboard() {
   return (
     <main className={page}>
       <h1 className={`${pageTitle} mb-6`}>Dashboard</h1>
+      <section className="mb-6">
+        <h2 className={`${label} mb-2`}>Today&apos;s workout</h2>
+        <Suspense fallback={<TodaySkeleton />}>
+          <TodaysWorkout />
+        </Suspense>
+      </section>
       <section className="mb-6">
         <h2 className={`${label} mb-2`}>Your fitness</h2>
         <Suspense fallback={<FitnessSkeleton />}>
@@ -51,7 +68,9 @@ export default function Dashboard() {
       <div className="mt-3 grid grid-cols-2 gap-3">
         <Link href="/rides" className={`${card} hover:bg-surface-hover`}>
           <p className="text-sm font-semibold">Activities</p>
-          <p className="mt-0.5 text-xs text-muted">Your uploaded rides and runs</p>
+          <p className="mt-0.5 text-xs text-muted">
+            Your uploaded rides and runs
+          </p>
         </Link>
         <Link href="/profile" className={`${card} hover:bg-surface-hover`}>
           <p className="text-sm font-semibold">Profile</p>
@@ -435,4 +454,89 @@ function FitnessSkeleton() {
       <div className={`${card} h-80 animate-pulse`} />
     </div>
   );
+}
+
+async function TodaysWorkout() {
+  await connection();
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return <p>Please log in again.</p>;
+
+  const { data, error } = await supabase
+    .from("planned_workouts")
+    .select("id, day, source, workouts(*)")
+    .eq("day", localDay(new Date(), null))
+    .maybeSingle();
+
+  if (error) {
+    console.error(error);
+    return (
+      <p className={`${card} text-sm text-muted`}>
+        Today&apos;s workout couldn&apos;t be loaded.
+      </p>
+    );
+  }
+  if (data === null) {
+    return (
+      <div
+        className={`${card} flex flex-wrap items-center justify-between gap-3`}
+      >
+        <p className="text-sm text-muted">Nothing planned for today.</p>
+        <Link href="/workouts" className={buttonSecondary}>
+          Plan a workout
+        </Link>
+      </div>
+    );
+  }
+
+  const workout = toWorkout(data.workouts);
+  if (workout === null) {
+    return (
+      <p className={`${card} text-sm text-muted`}>
+        This workout couldn&apos;t be loaded.
+      </p>
+    );
+  }
+
+  // The FTP turns the profile's tooltips into watts and enables the download.
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("ftp")
+    .maybeSingle();
+  const ftp = profile?.ftp ?? null;
+
+  return (
+    <div className={`${card} flex flex-col gap-4`}>
+      <div>
+        <p className={label}>{FOCUS_LABELS[workout.focus]}</p>
+        <p className="mt-1 text-lg font-semibold">{workout.name}</p>
+        <p className="mt-0.5 text-sm tabular-nums text-muted">
+          {formatDuration(workoutDurationS(workout))} ·{" "}
+          {formatTss(workoutTss(workout))} TSS
+        </p>
+      </div>
+      <WorkoutProfile items={workout.steps} ftp={ftp} />
+      <div className="flex flex-wrap items-center gap-2">
+        {/* A plain <a>: the route answers with a file, not a page. */}
+        {ftp !== null && (
+          <a
+            href={`/workouts/${workout.id}/fit`}
+            download
+            className={buttonPrimary}
+          >
+            Download .FIT
+          </a>
+        )}
+        <Link href="/workouts" className={buttonSecondary}>
+          All workouts
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function TodaySkeleton() {
+  return <div className={`${card} h-48 animate-pulse`} aria-busy="true" />;
 }

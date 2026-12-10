@@ -226,7 +226,7 @@ function zoneName(step: WorkoutStep): string {
   return zoneFor(step.pctFtp, 100, POWER_ZONES).name;
 }
 
-function WorkoutProfile({
+export function WorkoutProfile({
   items,
   ftp,
 }: {
