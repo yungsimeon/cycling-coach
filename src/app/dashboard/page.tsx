@@ -38,6 +38,8 @@ import {
 } from "@/lib/format/units";
 import { WorkoutProfile } from "@/app/workouts/workout-card";
 import { FOCUS_LABELS } from "@/app/workouts/focus-labels";
+import { similarWorkouts } from "@/lib/workouts/similar";
+import SwapWorkout from "./swap-workout";
 
 const CHART_DAYS = 90;
 
@@ -507,6 +509,15 @@ async function TodaysWorkout() {
     .maybeSingle();
   const ftp = profile?.ftp ?? null;
 
+  // Swap suggestions: similar workouts from everything this user can see
+  // (library + own). Rows that fail validation are simply left out here.
+  const { data: rows } = await supabase.from("workouts").select("*");
+  const all = (rows ?? []).flatMap((row) => toWorkout(row) ?? []);
+  const suggestions = similarWorkouts(workout, all, 3).map((suggestion) => ({
+    workout: suggestion,
+    summary: `${formatDuration(workoutDurationS(suggestion))} · ${formatTss(workoutTss(suggestion))} TSS`,
+  }));
+
   return (
     <div className={`${card} flex flex-col gap-4`}>
       <div>
@@ -529,6 +540,7 @@ async function TodaysWorkout() {
             Download .FIT
           </a>
         )}
+        <SwapWorkout plannedId={data.id} suggestions={suggestions} ftp={ftp} />
         <Link href="/workouts" className={buttonSecondary}>
           All workouts
         </Link>

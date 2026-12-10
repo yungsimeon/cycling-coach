@@ -138,3 +138,13 @@ body {
 .ride-map .leaflet-control-layers input {
   accent-color: var(--color-accent);
 }
+
+/* Tailwind v4 gives buttons the default arrow cursor; links get the hand.
+   Our buttons sit right next to links (e.g. "Swap" next to "All workouts"),
+   so use the hand for every clickable button, as Tailwind v3 did. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}

@@ -10,3 +10,8 @@ export const planWorkoutSchema = z
     message: "Planned workout can't be in the past",
     path: ["day"],
   });
+
+export const swapWorkoutSchema = z.object({
+  id: z.uuid(),
+  workout_id: z.uuid(),
+});

@@ -1,7 +1,10 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { planWorkoutSchema } from "@/lib/planned-workouts/schema";
+import {
+  planWorkoutSchema,
+  swapWorkoutSchema,
+} from "@/lib/planned-workouts/schema";
 import { z } from "zod";
 import { refresh } from "next/cache";
 
@@ -10,6 +13,11 @@ const UNIQUE_VIOLATION = "23505";
 export type CreatePlannedWorkout =
   | { ok: true }
   | { ok: false; fieldErrors?: { day?: string[] }; message?: string }
+  | undefined;
+
+export type SwapPlannedWorkout =
+  | { ok: true }
+  | { ok: false; message?: string }
   | undefined;
 
 export async function createPlannedWorkout(
@@ -53,6 +61,44 @@ export async function createPlannedWorkout(
     console.error(insertError);
     return { message: "Couldn't create planned workout", ok: false };
   }
+  refresh();
+  return { ok: true };
+}
+
+export async function swapPlannedWorkout(
+  prevState: SwapPlannedWorkout,
+  formData: FormData,
+): Promise<SwapPlannedWorkout> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { message: "Please log in again.", ok: false };
+
+  const result = swapWorkoutSchema.safeParse({
+    id: formData.get("id"),
+    workout_id: formData.get("workout_id"),
+  });
+
+  if (!result.success || result.error)
+    return { message: "Couldn't parse workout.", ok: false };
+
+  const { id, workout_id } = result.data;
+
+  const { data, error } = await supabase
+    .from("planned_workouts")
+    .update({ workout_id, source: "user" })
+    .eq("id", id)
+    .select("id");
+
+  if (error) {
+    console.error(error);
+    return { message: "Couldn't update planned workout.", ok: false };
+  }
+
+  if (data.length === 0)
+    return { message: "This planned workout no longer exists.", ok: false };
+
   refresh();
   return { ok: true };
 }
