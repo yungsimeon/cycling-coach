@@ -13,6 +13,7 @@ import WorkoutCard, { ZONE_BG } from "./workout-card";
 import { workoutDurationS } from "@/lib/workouts/duration";
 import { formatDuration } from "@/lib/format/units";
 import { POWER_ZONES } from "@/lib/metrics/zones";
+import { localDay } from "@/lib/dates";
 
 // One line per focus, shown on its collapsed card.
 const FOCUS_DESCRIPTIONS: Record<WorkoutFocus, string> = {
@@ -71,6 +72,9 @@ async function WorkoutList() {
   // Without an FTP the page still works, it just shows % instead of watts.
   if (profileError) console.error(profileError);
   const ftp = profile?.ftp ?? null;
+  // Today's date from the server, so the date field's default and minimum
+  // match what the action accepts.
+  const today = localDay(new Date(), null);
 
   if (error) {
     console.error(error);
@@ -155,7 +159,12 @@ async function WorkoutList() {
             </summary>
             <div className="border-t border-line-subtle">
               {group.workouts.map((workout) => (
-                <WorkoutCard key={workout.id} workout={workout} ftp={ftp} />
+                <WorkoutCard
+                  key={workout.id}
+                  workout={workout}
+                  ftp={ftp}
+                  today={today}
+                />
               ))}
             </div>
           </details>

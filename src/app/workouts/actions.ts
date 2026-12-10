@@ -1,0 +1,58 @@
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+import { planWorkoutSchema } from "@/lib/planned-workouts/schema";
+import { z } from "zod";
+import { refresh } from "next/cache";
+
+const UNIQUE_VIOLATION = "23505";
+
+export type CreatePlannedWorkout =
+  | { ok: true }
+  | { ok: false; fieldErrors?: { day?: string[] }; message?: string }
+  | undefined;
+
+export async function createPlannedWorkout(
+  prevState: CreatePlannedWorkout,
+  formData: FormData,
+): Promise<CreatePlannedWorkout> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { message: "Please log in again.", ok: false };
+
+  const result = planWorkoutSchema.safeParse({
+    workout_id: formData.get("workout_id"),
+    day: formData.get("day"),
+  });
+
+  if (!result.success) {
+    const fieldErrors = z.flattenError(result.error).fieldErrors;
+    return { fieldErrors: fieldErrors, ok: false };
+  }
+
+  const { workout_id, day } = result.data;
+
+  const { error: insertError } = await supabase
+    .from("planned_workouts")
+    .insert({
+      user_id: user.id,
+      day,
+      workout_id,
+      source: "user",
+    });
+
+  if (insertError) {
+    if (insertError?.code === UNIQUE_VIOLATION)
+      return {
+        message: "You already have a workout planned on that day.",
+        ok: false,
+      };
+
+    console.error(insertError);
+    return { message: "Couldn't create planned workout", ok: false };
+  }
+  refresh();
+  return { ok: true };
+}

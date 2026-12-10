@@ -8,6 +8,7 @@ import {
 import { POWER_ZONES, zoneFor } from "@/lib/metrics/zones";
 import { targetWatts } from "@/lib/workouts/power";
 import { buttonSecondary, label } from "@/components/ui/styles";
+import PlanWorkoutForm from "./plan-workout-form";
 import type {
   StoredWorkout,
   WorkoutItem,
@@ -71,9 +72,11 @@ function phases(workout: StoredWorkout) {
 export default function WorkoutCard({
   workout,
   ftp,
+  today,
 }: {
   workout: StoredWorkout;
   ftp: number | null;
+  today: string;
 }) {
   return (
     <details className="group border-b border-line-subtle last:border-b-0">
@@ -138,15 +141,18 @@ export default function WorkoutCard({
         {/* A plain <a>, not next/link: the route answers with a file, not a
             page, so there is nothing for client-side navigation to show.
             Hidden without an FTP, because the route can't compute watts then. */}
-        {ftp !== null && (
-          <a
-            href={`/workouts/${workout.id}/fit`}
-            download
-            className={`${buttonSecondary} mt-2 self-start`}
-          >
-            Download .FIT
-          </a>
-        )}
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {ftp !== null && (
+            <a
+              href={`/workouts/${workout.id}/fit`}
+              download
+              className={`${buttonSecondary} py-1.5`}
+            >
+              Download .FIT
+            </a>
+          )}
+          <PlanWorkoutForm workoutId={workout.id} today={today} />
+        </div>
       </div>
     </details>
   );
