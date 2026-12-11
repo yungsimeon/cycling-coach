@@ -26,8 +26,14 @@ export default function PlanWorkoutForm({
     undefined,
   );
 
+  // The day is already taken: instead of a dead-end error, ask whether to
+  // replace it. Changing the date afterwards dismisses the question, because
+  // it was about the old day.
+  const [dismissed, setDismissed] = useState<typeof state>(undefined);
+  const conflict = state?.ok === false && state.conflict && state !== dismissed;
+
   const errorText =
-    state?.ok === false
+    state?.ok === false && !conflict
       ? (state.fieldErrors?.day?.[0] ?? state.message)
       : undefined;
 
@@ -63,17 +69,32 @@ export default function PlanWorkoutForm({
         id={`plan-day-${workoutId}`}
         min={today}
         defaultValue={today}
+        onChange={() => setDismissed(state)}
         aria-invalid={errorText ? true : undefined}
         aria-describedby={errorText ? `plan-error-${workoutId}` : undefined}
         className="rounded-md border border-line bg-surface px-2 py-1 text-xs tabular-nums text-fg"
       />
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-full border border-line-strong px-2.5 py-1 text-xs font-medium text-fg hover:bg-surface-hover disabled:opacity-50"
-      >
-        {pending ? "Saving..." : "Save"}
-      </button>
+      {conflict ? (
+        // A submit button's name and value are sent with the form, so only
+        // this button adds replace=true; "Save" sends the form without it.
+        <button
+          type="submit"
+          name="replace"
+          value="true"
+          disabled={pending}
+          className="rounded-full border border-transparent bg-accent px-2.5 py-1 text-xs font-semibold text-on-accent hover:opacity-90 disabled:opacity-50"
+        >
+          {pending ? "Replacing..." : "Replace"}
+        </button>
+      ) : (
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded-full border border-line-strong px-2.5 py-1 text-xs font-medium text-fg hover:bg-surface-hover disabled:opacity-50"
+        >
+          {pending ? "Saving..." : "Save"}
+        </button>
+      )}
       <button
         type="button"
         onClick={() => setOpen(false)}
@@ -82,6 +103,12 @@ export default function PlanWorkoutForm({
       >
         Cancel
       </button>
+      {conflict && (
+        <p role="status" className="basis-full text-xs text-fg">
+          You already have a workout planned on that day. Replace it with this
+          one?
+        </p>
+      )}
       {errorText && (
         <p
           id={`plan-error-${workoutId}`}

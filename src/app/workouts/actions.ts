@@ -12,7 +12,12 @@ const UNIQUE_VIOLATION = "23505";
 
 export type CreatePlannedWorkout =
   | { ok: true }
-  | { ok: false; fieldErrors?: { day?: string[] }; message?: string }
+  | {
+      ok: false;
+      conflict?: boolean;
+      fieldErrors?: { day?: string[] };
+      message?: string;
+    }
   | undefined;
 
 export type SwapPlannedWorkout =
@@ -35,6 +40,8 @@ export async function createPlannedWorkout(
     day: formData.get("day"),
   });
 
+  const replace = formData.get("replace") === "true";
+
   if (!result.success) {
     const fieldErrors = z.flattenError(result.error).fieldErrors;
     return { fieldErrors: fieldErrors, ok: false };
@@ -42,24 +49,41 @@ export async function createPlannedWorkout(
 
   const { workout_id, day } = result.data;
 
-  const { error: insertError } = await supabase
-    .from("planned_workouts")
-    .insert({
-      user_id: user.id,
-      day,
-      workout_id,
-      source: "user",
-    });
-
-  if (insertError) {
-    if (insertError?.code === UNIQUE_VIOLATION)
-      return {
-        message: "You already have a workout planned on that day.",
-        ok: false,
-      };
-
-    console.error(insertError);
-    return { message: "Couldn't create planned workout", ok: false };
+  if (replace) {
+    const { error: upsertError } = await supabase
+      .from("planned_workouts")
+      .upsert(
+        {
+          user_id: user.id,
+          day,
+          workout_id,
+          source: "user",
+        },
+        { onConflict: "user_id,day" },
+      );
+    if (upsertError) {
+      console.error(upsertError);
+      return { message: "Couldn't create planned workout", ok: false };
+    }
+  } else {
+    const { error: insertError } = await supabase
+      .from("planned_workouts")
+      .insert({
+        user_id: user.id,
+        day,
+        workout_id,
+        source: "user",
+      });
+    if (insertError) {
+      if (insertError.code === UNIQUE_VIOLATION)
+        return {
+          message: "You already have a workout planned on that day.",
+          conflict: true,
+          ok: false,
+        };
+      console.error(insertError);
+      return { message: "Couldn't create planned workout", ok: false };
+    }
   }
   refresh();
   return { ok: true };
