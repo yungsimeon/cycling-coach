@@ -94,7 +94,11 @@ async function WorkoutList() {
   // are left out.
   const groups = WORKOUT_FOCUSES.map((focus) => ({
     focus,
-    workouts: workouts.filter((workout) => workout.focus === focus),
+    // Shortest first: you usually pick by how much time you have. The query
+    // already sorts by name, and toSorted keeps that order for equal lengths.
+    workouts: workouts
+      .filter((workout) => workout.focus === focus)
+      .toSorted((a, b) => workoutDurationS(a) - workoutDurationS(b)),
   })).filter((group) => group.workouts.length > 0);
 
   return (
