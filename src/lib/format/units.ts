@@ -76,6 +76,15 @@ export function formatSigned(value: number): string {
 
 // For local day strings ("YYYY-MM-DD"). They parse as UTC midnight, so format in UTC
 // to keep the same day. short: "4.10.", long: "4.10.2026"
+// "Sat", "Sun", … for a "YYYY-MM-DD" day, read in UTC like formatDay.
+// English names to match the app's text; LOCALE only sets number formats.
+export function formatWeekday(day: string): string {
+  return new Date(day).toLocaleDateString("en-GB", {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+}
+
 export function formatDay(
   day: string,
   style: "short" | "long" = "long",

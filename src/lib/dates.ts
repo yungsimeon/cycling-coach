@@ -7,6 +7,12 @@ export function nextDay(day: string): string {
   return new Date(nextDayMs).toISOString().slice(0, 10);
 }
 
+export function addDays(day: string, days: number): string {
+  const dayMs = new Date(day).getTime();
+  const resultMs = dayMs + MS_PER_DAY * days;
+  return new Date(resultMs).toISOString().slice(0, 10);
+}
+
 export function localDay(start: Date, utcOffsetMin: number | null): string {
   const utcOffsetMs = (utcOffsetMin ?? 0) * MS_PER_MINUTE;
   return new Date(utcOffsetMs + start.getTime()).toISOString().slice(0, 10);

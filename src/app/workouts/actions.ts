@@ -21,9 +21,7 @@ export type CreatePlannedWorkout =
   | undefined;
 
 export type SwapPlannedWorkout =
-  | { ok: true }
-  | { ok: false; message?: string }
-  | undefined;
+  { ok: true } | { ok: false; message?: string } | undefined;
 
 export async function createPlannedWorkout(
   prevState: CreatePlannedWorkout,

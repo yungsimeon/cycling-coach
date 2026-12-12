@@ -6,12 +6,13 @@ import {
   type RampZoneId,
   type RideTrainingLoad,
 } from "@/lib/metrics/fitness";
-import { daysBetween, localDay } from "@/lib/dates";
+import { addDays, daysBetween, localDay } from "@/lib/dates";
 import {
   HEALTH_STATUSES,
   healthStatus,
   type HealthStatus,
 } from "@/lib/health/status";
+import type { StoredWorkout } from "@/lib/workouts/types";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -32,12 +33,13 @@ import { workoutDurationS } from "@/lib/workouts/duration";
 import { workoutTss } from "@/lib/workouts/tss";
 import {
   formatDay,
+  formatWeekday,
   formatDuration,
   formatSigned,
   formatTss,
 } from "@/lib/format/units";
-import { WorkoutProfile } from "@/app/workouts/workout-card";
-import { FOCUS_LABELS } from "@/app/workouts/focus-labels";
+import { WorkoutProfile, ZONE_BG } from "@/app/workouts/workout-card";
+import { FOCUS_LABELS, FOCUS_ZONES } from "@/app/workouts/focus-labels";
 import { similarWorkouts } from "@/lib/workouts/similar";
 import SwapWorkout from "./swap-workout";
 
@@ -51,6 +53,12 @@ export default function Dashboard() {
         <h2 className={`${label} mb-2`}>Today&apos;s workout</h2>
         <Suspense fallback={<TodaySkeleton />}>
           <TodaysWorkout />
+        </Suspense>
+      </section>
+      <section className="mb-6">
+        <h2 className={`${label} mb-2`}>Next 7 days</h2>
+        <Suspense fallback={<WeekSkeleton />}>
+          <UpcomingWeek />
         </Suspense>
       </section>
       <section className="mb-6">
@@ -551,4 +559,114 @@ async function TodaysWorkout() {
 
 function TodaySkeleton() {
   return <div className={`${card} h-48 animate-pulse`} aria-busy="true" />;
+}
+
+async function UpcomingWeek() {
+  await connection();
+  const today = localDay(new Date(), null);
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return <p>Please log in again.</p>;
+
+  const { data, error } = await supabase
+    .from("planned_workouts")
+    .select("id, day, source, workouts(*)")
+    .gte("day", today)
+    .lte("day", addDays(today, 6))
+    .order("day");
+
+  if (error) {
+    console.error(error);
+    return (
+      <p className={`${card} text-sm text-muted`}>
+        Your week couldn&apos;t be loaded.
+      </p>
+    );
+  }
+
+  const week: { id: string; day: string; workout: StoredWorkout }[] = [];
+  for (const row of data) {
+    const workout = toWorkout(row.workouts);
+    if (workout === null) continue;
+    week.push({ id: row.id, day: row.day, workout });
+  }
+
+  if (week.length === 0) {
+    return (
+      <div
+        className={`${card} flex flex-wrap items-center justify-between gap-3`}
+      >
+        <p className="text-sm text-muted">
+          Nothing planned for the next 7 days.
+        </p>
+        <Link href="/workouts" className={buttonSecondary}>
+          Plan a workout
+        </Link>
+      </div>
+    );
+  }
+
+  // All 7 days, not only the planned ones: a day without an entry in `week`
+  // is a rest day, and showing it makes gaps in the plan visible.
+  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
+
+  // A week calendar: one column per day. Scrolls sideways on narrow
+  // screens instead of squeezing seven columns onto a phone.
+  return (
+    <div className="-mx-1 overflow-x-auto px-1 pb-1">
+      <ol className="grid min-w-[36rem] grid-cols-7 gap-1.5">
+        {days.map((day) => {
+          const isToday = day === today;
+          const workout = week.find((entry) => entry.day === day)?.workout;
+          return (
+            <li
+              key={day}
+              className={`flex min-h-36 flex-col gap-2 rounded-row border bg-surface p-2 ${isToday ? "border-accent/60" : "border-line"}`}
+            >
+              <div className="flex items-baseline justify-between">
+                <span
+                  className={`text-2xs font-medium uppercase tracking-wider ${isToday ? "text-accent" : "text-muted"}`}
+                >
+                  {isToday ? "Today" : formatWeekday(day)}
+                </span>
+                <span
+                  className={`text-lg font-semibold tabular-nums ${isToday ? "text-accent" : "text-fg"}`}
+                >
+                  {Number(day.slice(8, 10))}
+                </span>
+              </div>
+              {workout ? (
+                <div
+                  className="flex flex-1 flex-col gap-1 rounded-md bg-canvas/60 p-1.5"
+                  title={`${workout.name} · ${FOCUS_LABELS[workout.focus]} · ${formatTss(workoutTss(workout))} TSS`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-1 w-full rounded-full ${ZONE_BG[FOCUS_ZONES[workout.focus] - 1]}`}
+                  />
+                  <p className="line-clamp-3 text-xs font-medium leading-snug">
+                    {workout.name}
+                  </p>
+                  <p className="mt-auto text-2xs tabular-nums text-muted">
+                    {formatDuration(workoutDurationS(workout))}
+                  </p>
+                </div>
+              ) : (
+                <p className="flex flex-1 items-center justify-center text-2xs text-muted">
+                  Rest
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+function WeekSkeleton() {
+  return <div className={`${card} h-36 animate-pulse`} aria-busy="true" />;
 }
