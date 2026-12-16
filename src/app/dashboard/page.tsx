@@ -16,6 +16,7 @@ import type { StoredWorkout } from "@/lib/workouts/types";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { z } from "zod";
 import Link from "next/link";
 import {
   buttonPrimary,
@@ -38,27 +39,39 @@ import {
   formatSigned,
   formatTss,
 } from "@/lib/format/units";
-import { WorkoutProfile, ZONE_BG } from "@/app/workouts/workout-card";
+import {
+  WorkoutProfile,
+  WorkoutSteps,
+  ZONE_BG,
+} from "@/app/workouts/workout-card";
 import { FOCUS_LABELS, FOCUS_ZONES } from "@/app/workouts/focus-labels";
 import { similarWorkouts } from "@/lib/workouts/similar";
 import SwapWorkout from "./swap-workout";
 
 const CHART_DAYS = 90;
 
-export default function Dashboard() {
+export default function Dashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ day?: string }>;
+}) {
   return (
     <main className={page}>
       <h1 className={`${pageTitle} mb-6`}>Dashboard</h1>
       <section className="mb-6">
-        <h2 className={`${label} mb-2`}>Today&apos;s workout</h2>
+        <Suspense
+          fallback={<h2 className={`${label} mb-2`}>Today&apos;s workout</h2>}
+        >
+          <SelectedDayHeading searchParams={searchParams} />
+        </Suspense>
         <Suspense fallback={<TodaySkeleton />}>
-          <TodaysWorkout />
+          <PlannedWorkout searchParams={searchParams} />
         </Suspense>
       </section>
       <section className="mb-6">
         <h2 className={`${label} mb-2`}>Next 7 days</h2>
         <Suspense fallback={<WeekSkeleton />}>
-          <UpcomingWeek />
+          <UpcomingWeek searchParams={searchParams} />
         </Suspense>
       </section>
       <section className="mb-6">
@@ -466,8 +479,13 @@ function FitnessSkeleton() {
   );
 }
 
-async function TodaysWorkout() {
-  await connection();
+async function PlannedWorkout({
+  searchParams,
+}: {
+  searchParams: Promise<{ day?: string }>;
+}) {
+  const selectedDay = await readSelectedDay(searchParams);
+  const isToday = selectedDay === localDay(new Date(), null);
   const supabase = await createClient();
   const {
     data: { user },
@@ -477,14 +495,14 @@ async function TodaysWorkout() {
   const { data, error } = await supabase
     .from("planned_workouts")
     .select("id, day, source, workouts(*)")
-    .eq("day", localDay(new Date(), null))
+    .eq("day", selectedDay)
     .maybeSingle();
 
   if (error) {
     console.error(error);
     return (
       <p className={`${card} text-sm text-muted`}>
-        Today&apos;s workout couldn&apos;t be loaded.
+        This workout couldn&apos;t be loaded.
       </p>
     );
   }
@@ -493,7 +511,12 @@ async function TodaysWorkout() {
       <div
         className={`${card} flex flex-wrap items-center justify-between gap-3`}
       >
-        <p className="text-sm text-muted">Nothing planned for today.</p>
+        <p className="text-sm text-muted">
+          {/* The date already ends with a dot ("17.12."), so no extra one. */}
+          {isToday
+            ? "Nothing planned for today."
+            : `Nothing planned for ${formatWeekday(selectedDay)} ${formatDay(selectedDay, "short")}`}
+        </p>
         <Link href="/workouts" className={buttonSecondary}>
           Plan a workout
         </Link>
@@ -537,6 +560,23 @@ async function TodaysWorkout() {
         </p>
       </div>
       <WorkoutProfile items={workout.steps} ftp={ftp} />
+      {/* The same step timeline as in the library, folded away by default so
+          the dashboard stays short. key: start closed again on another day. */}
+      <details key={workout.id} className="group/steps">
+        <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-muted hover:text-fg [&::-webkit-details-marker]:hidden">
+          <span
+            aria-hidden="true"
+            className="transition-transform group-open/steps:rotate-90"
+          >
+            ›
+          </span>
+          <span className="group-open/steps:hidden">Show steps</span>
+          <span className="hidden group-open/steps:inline">Hide steps</span>
+        </summary>
+        <div className="mt-3 flex flex-col gap-2">
+          <WorkoutSteps workout={workout} ftp={ftp} />
+        </div>
+      </details>
       <div className="flex flex-wrap items-center gap-2">
         {/* A plain <a>: the route answers with a file, not a page. */}
         {ftp !== null && (
@@ -557,12 +597,46 @@ async function TodaysWorkout() {
   );
 }
 
+type DashboardSearchParams = Promise<{ day?: string }>;
+
+// The day picked in the week calendar (?day=YYYY-MM-DD), or today. The URL can
+// hold anything, so a value that isn't a real date falls back to today.
+async function readSelectedDay(
+  searchParams: DashboardSearchParams,
+): Promise<string> {
+  await connection();
+  const { day } = await searchParams;
+  const parsed = z.iso.date().safeParse(day);
+  return parsed.success ? parsed.data : localDay(new Date(), null);
+}
+
+// "Today's workout", or e.g. "Thu 17.12." for another selected day.
+async function SelectedDayHeading({
+  searchParams,
+}: {
+  searchParams: DashboardSearchParams;
+}) {
+  const day = await readSelectedDay(searchParams);
+  const today = localDay(new Date(), null);
+  return (
+    <h2 className={`${label} mb-2`}>
+      {day === today
+        ? "Today's workout"
+        : `${formatWeekday(day)} ${formatDay(day, "short")}`}
+    </h2>
+  );
+}
+
 function TodaySkeleton() {
   return <div className={`${card} h-48 animate-pulse`} aria-busy="true" />;
 }
 
-async function UpcomingWeek() {
-  await connection();
+async function UpcomingWeek({
+  searchParams,
+}: {
+  searchParams: DashboardSearchParams;
+}) {
+  const selectedDay = await readSelectedDay(searchParams);
   const today = localDay(new Date(), null);
   const supabase = await createClient();
 
@@ -620,45 +694,53 @@ async function UpcomingWeek() {
       <ol className="grid min-w-[36rem] grid-cols-7 gap-1.5">
         {days.map((day) => {
           const isToday = day === today;
+          const isSelected = day === selectedDay;
           const workout = week.find((entry) => entry.day === day)?.workout;
           return (
-            <li
-              key={day}
-              className={`flex min-h-36 flex-col gap-2 rounded-row border bg-surface p-2 ${isToday ? "border-accent/60" : "border-line"}`}
-            >
-              <div className="flex items-baseline justify-between">
-                <span
-                  className={`text-2xs font-medium uppercase tracking-wider ${isToday ? "text-accent" : "text-muted"}`}
-                >
-                  {isToday ? "Today" : formatWeekday(day)}
-                </span>
-                <span
-                  className={`text-lg font-semibold tabular-nums ${isToday ? "text-accent" : "text-fg"}`}
-                >
-                  {Number(day.slice(8, 10))}
-                </span>
-              </div>
-              {workout ? (
-                <div
-                  className="flex flex-1 flex-col gap-1 rounded-md bg-canvas/60 p-1.5"
-                  title={`${workout.name} · ${FOCUS_LABELS[workout.focus]} · ${formatTss(workoutTss(workout))} TSS`}
-                >
+            <li key={day} className="flex">
+              {/* A link, so the selected day lives in the URL: the server
+                  renders the card above for it, and back/reload keep it.
+                  scroll={false} keeps the page where it is. */}
+              <Link
+                href={isToday ? "/dashboard" : `/dashboard?day=${day}`}
+                scroll={false}
+                aria-current={isSelected ? "date" : undefined}
+                className={`flex min-h-36 w-full flex-col gap-2 rounded-row border p-2 ${isSelected ? "border-accent/60 bg-accent/5" : "border-line bg-surface hover:bg-surface-hover"}`}
+              >
+                <div className="flex items-baseline justify-between">
                   <span
-                    aria-hidden="true"
-                    className={`h-1 w-full rounded-full ${ZONE_BG[FOCUS_ZONES[workout.focus] - 1]}`}
-                  />
-                  <p className="line-clamp-3 text-xs font-medium leading-snug">
-                    {workout.name}
-                  </p>
-                  <p className="mt-auto text-2xs tabular-nums text-muted">
-                    {formatDuration(workoutDurationS(workout))}
-                  </p>
+                    className={`text-2xs font-medium uppercase tracking-wider ${isToday ? "text-accent" : "text-muted"}`}
+                  >
+                    {isToday ? "Today" : formatWeekday(day)}
+                  </span>
+                  <span
+                    className={`text-lg font-semibold tabular-nums ${isToday ? "text-accent" : "text-fg"}`}
+                  >
+                    {Number(day.slice(8, 10))}
+                  </span>
                 </div>
-              ) : (
-                <p className="flex flex-1 items-center justify-center text-2xs text-muted">
-                  Rest
-                </p>
-              )}
+                {workout ? (
+                  <div
+                    className="flex flex-1 flex-col gap-1 rounded-md bg-canvas/60 p-1.5"
+                    title={`${workout.name} · ${FOCUS_LABELS[workout.focus]} · ${formatTss(workoutTss(workout))} TSS`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-1 w-full rounded-full ${ZONE_BG[FOCUS_ZONES[workout.focus] - 1]}`}
+                    />
+                    <p className="line-clamp-3 text-xs font-medium leading-snug">
+                      {workout.name}
+                    </p>
+                    <p className="mt-auto text-2xs tabular-nums text-muted">
+                      {formatDuration(workoutDurationS(workout))}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="flex flex-1 items-center justify-center text-2xs text-muted">
+                    Rest
+                  </p>
+                )}
+              </Link>
             </li>
           );
         })}

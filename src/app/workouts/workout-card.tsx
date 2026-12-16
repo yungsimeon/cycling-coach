@@ -99,45 +99,7 @@ export default function WorkoutCard({
         <WorkoutProfile items={workout.steps} ftp={ftp} />
       </summary>
       <div className="flex flex-col gap-2 px-5 pb-5 pt-1">
-        {phases(workout).map((phase) => (
-          <section
-            key={phase.title}
-            className="rounded-row border border-line-subtle bg-canvas/40 px-3 py-2.5"
-          >
-            <h3 className={`${label} mb-1`}>{phase.title}</h3>
-            {/* A line between entries, but not between the steps inside a
-                block, so a block still reads as one unit. */}
-            <ol className="divide-y divide-line-subtle">
-              {phase.items.map(({ item, startS }, i) => (
-                <li key={i} className="py-0.5">
-                  {item.type === "step" ? (
-                    <StepRow step={item} ftp={ftp} time={clock(startS)} />
-                  ) : (
-                    // A repeat block: the count on its own line at the block's
-                    // start time, the steps (written once) indented below it.
-                    <>
-                      <div className="grid grid-cols-[2.5rem_1fr] gap-3 py-1 text-sm">
-                        <span className="text-xs tabular-nums text-muted">
-                          {clock(startS)}
-                        </span>
-                        <span className="font-semibold tabular-nums">
-                          {item.repetitions} ×
-                        </span>
-                      </div>
-                      <ol>
-                        {item.steps.map((step, j) => (
-                          <li key={j}>
-                            <StepRow step={step} ftp={ftp} indent />
-                          </li>
-                        ))}
-                      </ol>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </section>
-        ))}
+        <WorkoutSteps workout={workout} ftp={ftp} />
         {/* A plain <a>, not next/link: the route answers with a file, not a
             page, so there is nothing for client-side navigation to show.
             Hidden without an FTP, because the route can't compute watts then. */}
@@ -155,6 +117,60 @@ export default function WorkoutCard({
         </div>
       </div>
     </details>
+  );
+}
+
+// The workout's steps as a timeline, in Warm-up / Main set / Cool-down
+// containers. Shared by the workout library and the dashboard.
+export function WorkoutSteps({
+  workout,
+  ftp,
+}: {
+  workout: StoredWorkout;
+  ftp: number | null;
+}) {
+  return (
+    <>
+      {phases(workout).map((phase) => (
+        <section
+          key={phase.title}
+          className="rounded-row border border-line-subtle bg-canvas/40 px-3 py-2.5"
+        >
+          <h3 className={`${label} mb-1`}>{phase.title}</h3>
+          {/* A line between entries, but not between the steps inside a
+            block, so a block still reads as one unit. */}
+          <ol className="divide-y divide-line-subtle">
+            {phase.items.map(({ item, startS }, i) => (
+              <li key={i} className="py-0.5">
+                {item.type === "step" ? (
+                  <StepRow step={item} ftp={ftp} time={clock(startS)} />
+                ) : (
+                  // A repeat block: the count on its own line at the block's
+                  // start time, the steps (written once) indented below it.
+                  <>
+                    <div className="grid grid-cols-[2.5rem_1fr] gap-3 py-1 text-sm">
+                      <span className="text-xs tabular-nums text-muted">
+                        {clock(startS)}
+                      </span>
+                      <span className="font-semibold tabular-nums">
+                        {item.repetitions} ×
+                      </span>
+                    </div>
+                    <ol>
+                      {item.steps.map((step, j) => (
+                        <li key={j}>
+                          <StepRow step={step} ftp={ftp} indent />
+                        </li>
+                      ))}
+                    </ol>
+                  </>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </>
   );
 }
 
