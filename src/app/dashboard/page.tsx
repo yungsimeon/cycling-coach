@@ -169,13 +169,13 @@ async function Fitness() {
         <FitnessStat
           title="Fitness"
           value={Math.round(today.ctl).toString()}
-          hint="Long-term load (CTL, 42 days)"
+          hint="≈ avg. daily TSS, last 6 weeks (CTL)"
           color="bg-fitness"
         />
         <FitnessStat
           title="Fatigue"
           value={Math.round(today.atl).toString()}
-          hint="Short-term load (ATL, 7 days)"
+          hint="≈ avg. daily TSS, last 7 days (ATL)"
           color="bg-fatigue"
         />
         <FitnessStat
