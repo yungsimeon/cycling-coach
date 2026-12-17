@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   planWorkoutSchema,
   swapWorkoutSchema,
+  deleteWorkoutSchema,
 } from "@/lib/planned-workouts/schema";
 import { z } from "zod";
 import { refresh } from "next/cache";
@@ -21,7 +22,14 @@ export type CreatePlannedWorkout =
   | undefined;
 
 export type SwapPlannedWorkout =
-  { ok: true } | { ok: false; message?: string } | undefined;
+  | { ok: true }
+  | { ok: false; message?: string }
+  | undefined;
+
+export type DeletePlannedWorkout =
+  | { ok: true }
+  | { ok: false; message?: string }
+  | undefined;
 
 export async function createPlannedWorkout(
   prevState: CreatePlannedWorkout,
@@ -120,6 +128,45 @@ export async function swapPlannedWorkout(
 
   if (data.length === 0)
     return { message: "This planned workout no longer exists.", ok: false };
+
+  refresh();
+  return { ok: true };
+}
+
+export async function deletePlannedWorkout(
+  prevState: DeletePlannedWorkout,
+  formData: FormData,
+): Promise<DeletePlannedWorkout> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, message: "Please log in again." };
+
+  const result = deleteWorkoutSchema.safeParse({
+    id: formData.get("id"),
+  });
+
+  if (!result.success || result.error)
+    return { ok: false, message: "Couldn't parse workout." };
+
+  const { id } = result.data;
+
+  const { data, error } = await supabase
+    .from("planned_workouts")
+    .delete()
+    .eq("id", id)
+    .select("id");
+
+  if (error) {
+    console.error(error);
+    return {
+      ok: false,
+      message: "Couldn't delete planned workout. Please try again.",
+    };
+  }
+  if (data.length === 0)
+    return { ok: false, message: "Couldn't find planned workout." };
 
   refresh();
   return { ok: true };

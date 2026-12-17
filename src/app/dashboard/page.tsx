@@ -47,6 +47,7 @@ import {
 import { FOCUS_LABELS, FOCUS_ZONES } from "@/app/workouts/focus-labels";
 import { similarWorkouts } from "@/lib/workouts/similar";
 import SwapWorkout from "./swap-workout";
+import DeletePlannedWorkout from "./delete-planned-workout";
 
 const CHART_DAYS = 90;
 
@@ -592,6 +593,10 @@ async function PlannedWorkout({
         <Link href="/workouts" className={buttonSecondary}>
           All workouts
         </Link>
+        {/* Pushed to the right, away from the everyday buttons. */}
+        <div className="ml-auto">
+          <DeletePlannedWorkout id={data.id} />
+        </div>
       </div>
     </div>
   );

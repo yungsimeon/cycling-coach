@@ -15,3 +15,7 @@ export const swapWorkoutSchema = z.object({
   id: z.uuid(),
   workout_id: z.uuid(),
 });
+
+export const deleteWorkoutSchema = z.object({
+  id: z.uuid(),
+});
