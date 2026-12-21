@@ -57,7 +57,7 @@ export async function signInWithGoogle() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: "http://localhost:3000/auth/callback" },
+    options: { redirectTo: "https://localhost:3000/auth/callback" },
   });
   if (error) console.error(error);
   if (!data.url) {
