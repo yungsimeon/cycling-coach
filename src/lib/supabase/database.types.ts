@@ -255,6 +255,44 @@ export type Database = {
           },
         ]
       }
+      wahoo_connections: {
+        Row: {
+          access_token: string
+          created_at: string
+          expires_at: string
+          id: string
+          refresh_token: string
+          user_id: string
+          wahoo_user_id: number
+        }
+        Insert: {
+          access_token: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          refresh_token: string
+          user_id: string
+          wahoo_user_id: number
+        }
+        Update: {
+          access_token?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          refresh_token?: string
+          user_id?: string
+          wahoo_user_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wahoo_connections_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workouts: {
         Row: {
           created_at: string
