@@ -1,3 +1,4 @@
+import { exchangeCodeForTokens } from "@/lib/wahoo/oauth";
 import { cookies } from "next/headers";
 
 export async function GET(request: Request) {
@@ -17,5 +18,20 @@ export async function GET(request: Request) {
 
   cookieStore.delete("wahoo_oauth_state");
 
-  return new Response("State ok", { status: 200 });
+  const clientId = process.env.WAHOO_CLIENT_ID;
+  const clientSecret = process.env.WAHOO_CLIENT_SECRET;
+  const redirectUri = process.env.WAHOO_REDIRECT_URI;
+
+  if (!clientId || !clientSecret || !redirectUri)
+    return new Response("Wahoo isn't configured.", { status: 500 });
+
+  const tokens = await exchangeCodeForTokens(code, {
+    clientId,
+    clientSecret,
+    redirectUri,
+  });
+
+  return new Response(
+    `Tokens OK, valid until ${tokens.expiresAt.toISOString()}`,
+  );
 }
