@@ -5,3 +5,7 @@ export const wahooTokenResponseSchema = z.object({
   refresh_token: z.string().min(1),
   expires_in: z.number().int().positive(),
 });
+
+export const wahooUserIdSchema = z.object({
+  id: z.number().int().positive(),
+});
