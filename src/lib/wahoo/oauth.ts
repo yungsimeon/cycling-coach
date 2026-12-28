@@ -24,6 +24,24 @@ export async function exchangeCodeForTokens(
     grant_type: "authorization_code",
   });
 
+  return requestToken(params);
+}
+
+export async function refreshTokens(
+  refreshToken: string,
+  config: WahooConfig,
+): Promise<WahooTokens> {
+  const params = new URLSearchParams({
+    client_id: config.clientId,
+    client_secret: config.clientSecret,
+    grant_type: "refresh_token",
+    refresh_token: refreshToken,
+  });
+
+  return requestToken(params);
+}
+
+async function requestToken(params: URLSearchParams): Promise<WahooTokens> {
   const response = await fetch("https://api.wahooligan.com/oauth/token", {
     method: "POST",
     body: params,
