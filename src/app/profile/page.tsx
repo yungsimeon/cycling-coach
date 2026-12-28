@@ -2,9 +2,14 @@ import { createClient } from "@/lib/supabase/server";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import ProfileForm from "./profile-form";
+import WahooConnection from "./wahoo-connection";
 import { card, errorText, page, pageTitle } from "@/components/ui/styles";
 
-export default function ProfilePage() {
+export default function ProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ wahoo?: string }>;
+}) {
   return (
     <main className={page}>
       <h1 className={`${pageTitle} mb-6`}>Profile</h1>
@@ -14,6 +19,19 @@ export default function ProfilePage() {
         }
       >
         <ProfileDetails />
+      </Suspense>
+
+      <h2 className="mt-10 mb-4 text-lg font-semibold tracking-tight">
+        Connections
+      </h2>
+      <Suspense
+        fallback={
+          <div className={`${card} text-sm text-muted`}>
+            Loading connections...
+          </div>
+        }
+      >
+        <WahooConnection searchParams={searchParams} />
       </Suspense>
     </main>
   );
