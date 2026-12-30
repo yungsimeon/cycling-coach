@@ -9,3 +9,21 @@ export const wahooTokenResponseSchema = z.object({
 export const wahooUserIdSchema = z.object({
   id: z.number().int().positive(),
 });
+
+export const wahooWorkoutsSchema = z.object({
+  workouts: z.array(
+    z.object({
+      id: z.number().int().positive(),
+      starts: z.iso.datetime({ offset: true }),
+      workout_summary: z
+        .object({
+          file: z
+            .object({
+              url: z.url(),
+            })
+            .nullish(),
+        })
+        .nullish(),
+    }),
+  ),
+});
